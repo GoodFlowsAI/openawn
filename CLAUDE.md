@@ -2,7 +2,7 @@
 
 OpenAwn is an open-source AI support agent for websites, built by GoodFlows (goodflows.ai). A website owner pastes their URL and, in under 5 minutes, gets a chat widget that answers visitors only from the site's own content, cites the source page, and captures leads when it isn't sure.
 
-"Awn" (عون) is Arabic for "help" and sounds like "own": an agent you own. Full product plan: `docs/product-vision.md`.
+"Awn" (عون) is Arabic for "help" and sounds like "own": an agent you own. Full product plan: `docs/product-vision.md`. UI design (flow, tokens, screens, widget): `docs/design.md`. Follow it for all frontend work.
 
 ## Status
 
