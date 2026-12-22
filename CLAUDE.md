@@ -25,14 +25,54 @@ OpenAwn is an open-source AI support agent for websites, built by GoodFlows (goo
 | --- | --- |
 | Backend API and AI engine | Python, FastAPI |
 | Background jobs (crawl, embed, re-sync, emails) | One Python worker; jobs in a PostgreSQL queue table (no Redis or separate queue for the MVP) |
-| Database and search | PostgreSQL with pgvector (HNSW) plus PostgreSQL full-text search |
+| Database and search | Neon Postgres with pgvector (HNSW) plus PostgreSQL full-text search (plain Postgres with pgvector when self-hosted) |
 | Content loading | LangChain document loaders (sitemap, URL, PDF), wrapped behind our own `load(source) -> documents` interface |
 | Dashboard and landing page | React, Next.js, Tailwind CSS (one app) |
 | Chat widget | Plain TypeScript in a Shadow DOM, under 30 KB, loaded by one script tag |
-| AI models | Low-cost LLM by default, switchable per customer; bring-your-own-key supported |
-| Observability | Langfuse (open source) tracing |
-| Hosting (cloud) | Google Cloud Run (Mumbai), Neon or Supabase Postgres, Cloudflare for the widget file and landing page |
+| AI models | A Haiku-class model by default (the evaluation set picks the exact one), switchable per customer; bring-your-own-key supported |
+| Email | Resend (lead alerts, sign-in links, install emails) |
+| Observability | Langfuse (open source) for AI answer traces; Grafana reading Cloud Logging directly (no Alloy) for app logs |
+| Hosting (cloud) | Google Cloud Run (Mumbai), Neon Postgres, Cloudflare for the widget file and landing page |
+| Deploys | GitHub Actions to Cloud Run |
+| Tooling | uv and ruff for Python; pnpm for the web app and widget |
 | Later | A Go gateway in front of the Python engine for high connection loads (rate limits, streaming, API keys). The AI engine stays in Python. |
+
+## Repository layout
+
+One monorepo. Keep this shape; ask before adding new top-level folders.
+
+```
+apps/
+├── api/                  # Python, FastAPI (AGPL)
+│   └── app/
+│       ├── main.py       # registers each feature's router
+│       ├── core/         # config, database, auth, rate limits, email
+│       ├── features/     # one folder per feature
+│       │   ├── agents/   # the customer's chatbot and its settings (not a LangChain agent)
+│       │   ├── crawl/    # sitemap crawl, re-sync, page list
+│       │   ├── chat/     # visitor messages, streaming answers, conversations
+│       │   └── leads/    # lead capture and owner emails
+│       ├── rag/          # answer engine, one file per step: loaders, cleaning, chunking,
+│       │                 #   embeddings, retrieval, rerank, confidence, answer
+│       └── worker/       # runs jobs from the PostgreSQL queue table (separate process)
+├── web/                  # Next.js: landing, setup flow, dashboard (follow docs/design.md)
+└── widget/               # TypeScript widget, own MIT LICENSE
+eval/                     # evaluation datasets and run_eval.py
+docs/                     # product-vision.md, design.md
+```
+
+- `rag/` is how the AI answers. `features/` is what the product does for owners and visitors. Features call `rag/`; `rag/` never imports from `features/`.
+- LangChain appears only in `rag/loaders.py` (and splitting in `rag/chunking.py`).
+
+### Adding a feature
+
+1. Create `features/<name>/` with `router.py`, `service.py`, `schemas.py`, `models.py` and tests.
+2. Register the router in `main.py`.
+3. Database change: add an Alembic migration.
+4. Slow work (exports, crawls, emails): put it in `jobs.py` and let the worker run it; the endpoint returns a job ID.
+5. Add the page under `apps/web/app/a/[agentId]/...`.
+6. If it touches answers: run the evaluation set.
+7. One feature per pull request.
 
 ## RAG pipeline rules
 

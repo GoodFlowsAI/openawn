@@ -1,0 +1,43 @@
+/* Ink & Lime design tokens. Source: docs/design.md.
+   Never use lime (#C8F051) for text on a light background; use --accent-text. */
+
+:root {
+  --bg: #F6F7F2;
+  --surface: #FFFFFF;
+  --surface-2: #EEF0E8;
+  --border: #DCE1D5;
+  --text: #0E1411;
+  --muted: #56615B;
+  --accent: #C8F051;
+  --on-accent: #0E1411;
+  --accent-soft: #EAF6C8;
+  --accent-text: #4A6B12;
+  --field: #FFFFFF;
+  --bot-bubble: #EEF0E8;
+  --code-bg: #0E1411;
+  --code-text: #C8F051;
+
+  --font-heading: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-code: ui-monospace, Menlo, monospace;
+
+  --radius-button: 10px;
+  --radius-input: 12px;
+  --radius-card: 16px;
+  --radius-widget: 18px;
+  --radius-pill: 999px;
+}
+
+[data-theme="dark"] {
+  --bg: #0E1411;
+  --surface: #161E1A;
+  --surface-2: #121A16;
+  --border: #26302B;
+  --text: #F3F5F1;
+  --muted: #A7AFAA;
+  --accent-soft: #22301F;
+  --accent-text: #C8F051;
+  --field: #0E1411;
+  --bot-bubble: #222B26;
+  --code-bg: #070B09;
+}

@@ -1,0 +1,23 @@
+# Local development and self-hosting.
+# Today this runs the database. The api, worker and web services are added here
+# as each one is built, so `docker compose up` always starts everything that exists.
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-openawn}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openawn}
+      POSTGRES_DB: ${POSTGRES_DB:-openawn}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-openawn}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
