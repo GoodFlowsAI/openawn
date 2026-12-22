@@ -2,7 +2,7 @@
 
 Next.js, React and Tailwind CSS: the landing page, the setup flow and the dashboard, in one app. Licence: AGPL-3.0 (see the root `LICENSE`).
 
-Not created yet. Scaffold it in week 1 with `create-next-app` (App Router, TypeScript, Tailwind), then add a root `pnpm-workspace.yaml` listing `apps/web` and `apps/widget`.
+Not created yet. Scaffold it when the widget and dashboard work starts (weeks 3 and 4 in the roadmap in `docs/product-vision.md`) with `create-next-app` (App Router, TypeScript, Tailwind), then add a root `pnpm-workspace.yaml` listing `apps/web` and `apps/widget`.
 
 Follow `docs/design.md` for every screen. Design tokens for light and dark are ready in `styles/tokens.css`.
 
