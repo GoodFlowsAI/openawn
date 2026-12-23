@@ -47,7 +47,7 @@ apps/
 │   └── app/
 │       ├── main.py       # registers each feature's router
 │       ├── core/         # config, database, auth, rate limits, email
-│       ├── features/     # one folder per feature
+│       ├── features/     # one folder per feature, each with app/, usecases/, domain/, repo/
 │       │   ├── agents/   # the customer's chatbot and its settings (not a LangChain agent)
 │       │   ├── crawl/    # sitemap crawl, re-sync, page list
 │       │   ├── chat/     # visitor messages, streaming answers, conversations
@@ -64,12 +64,29 @@ docs/                     # product-vision.md, design.md
 - `rag/` is how the AI answers. `features/` is what the product does for owners and visitors. Features call `rag/`; `rag/` never imports from `features/`.
 - LangChain appears only in `rag/loaders.py` (and splitting in `rag/chunking.py`).
 
+### Inside a feature
+
+Clean architecture, the same four folders in every feature (chosen 2026-12-23):
+
+```
+features/crawl/
+├── app/        # entry points: routes.py (FastAPI), schemas.py, jobs.py (worker handlers)
+├── usecases/   # one action per file (import_site.py), plus ports.py: interfaces for repos and outside services
+├── domain/     # plain dataclasses and business rules; no FastAPI, SQLAlchemy or LangChain imports
+└── repo/       # database code: tables.py (SQLAlchemy), page_repo.py (implements a port)
+```
+
+- Imports only point inward: `app/` → `usecases/` → `domain/`. `repo/` (and clients for outside APIs) implement `usecases/ports.py`.
+- A feature uses another feature only through that feature's usecases, never its tables.
+- Use-case tests use fake repos (no database); repo tests run on real Postgres.
+- Keep files small and plain: one context per file.
+
 ### Adding a feature
 
-1. Create `features/<name>/` with `router.py`, `service.py`, `schemas.py`, `models.py` and tests.
-2. Register the router in `main.py`.
-3. Database change: add an Alembic migration.
-4. Slow work (exports, crawls, emails): put it in `jobs.py` and let the worker run it; the endpoint returns a job ID.
+1. Create `features/<name>/` with `app/`, `usecases/`, `domain/`, `repo/` (see above) and tests.
+2. Register the router (`app/routes.py`) in `main.py`.
+3. Database change: add an Alembic migration and the matching `repo/tables.py`.
+4. Slow work (exports, crawls, emails): put the handler in `app/jobs.py` and let the worker run it; the endpoint returns a job ID.
 5. Add the page under `apps/web/app/a/[agentId]/...`.
 6. If it touches answers: run the evaluation set.
 7. One feature per pull request.
