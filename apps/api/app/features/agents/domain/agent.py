@@ -19,7 +19,16 @@ class Agent:
     embedding_model: str  # the model its chunk vectors came from, for example "voyage-4/1024"
     last_synced_at: datetime | None
     created_at: datetime
+    owner_id: uuid.UUID | None = None  # None until the owner signs in at install
 
 
 class AgentNotFoundError(LookupError):
     pass
+
+
+class AgentOwnedError(Exception):
+    """Someone else already saved this agent to their account."""
+
+
+class AgentAccessError(Exception):
+    """This agent belongs to another account."""

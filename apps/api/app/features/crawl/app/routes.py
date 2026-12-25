@@ -10,6 +10,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.features.agents.app.dependencies import managed_agent
 from app.features.crawl.app.dependencies import agents_port, page_repo
 from app.features.crawl.app.schemas import PageResponse, ResyncResponse
 from app.features.crawl.domain.agent_site import UnknownAgentError
@@ -22,7 +23,12 @@ from app.worker.usecases.ports import JobRepo
 router = APIRouter(prefix="/agents/{agent_id}", tags=["crawl"])
 
 
-@router.post("/resync", status_code=202, response_model=ResyncResponse)
+@router.post(
+    "/resync",
+    status_code=202,
+    response_model=ResyncResponse,
+    dependencies=[Depends(managed_agent)],  # 403 for someone else's agent
+)
 async def resync(
     agent_id: uuid.UUID,
     agents: Annotated[Agents, Depends(agents_port)],
