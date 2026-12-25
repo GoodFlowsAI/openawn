@@ -15,6 +15,13 @@ class CreateAgentResponse(BaseModel):
     job_id: int  # poll GET /jobs/{job_id} for the import's progress
 
 
+class PageCounts(BaseModel):
+    indexed: int
+    skipped: int
+    failed: int
+    chunks: int
+
+
 class AgentResponse(BaseModel):
     id: uuid.UUID
     site_url: str
@@ -24,3 +31,4 @@ class AgentResponse(BaseModel):
     embedding_model: str
     last_synced_at: datetime | None
     created_at: datetime
+    pages: PageCounts

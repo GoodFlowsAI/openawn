@@ -34,6 +34,9 @@ class SitemapEntry:
 class Sitemaps:
     entries: list[SitemapEntry]
     read: bool  # True when at least one sitemap file was fetched and parsed
+    # True when every sitemap file was read: none failed, none left out by the limits.
+    # Only then may a re-sync delete pages that are no longer listed.
+    complete: bool = False
 
 
 def parse_sitemap(xml: str, sitemap_url: str) -> tuple[list[SitemapEntry], list[str]]:
@@ -76,21 +79,31 @@ async def read_sitemaps(fetcher: Fetcher, site_url: str, listed: list[str]) -> S
 
     entries: list[SitemapEntry] = []
     read_any = False
+    complete = True
     for start in starts:
-        found, read = await read_one_tree(fetcher, site_url, start)
+        found, read, tree_complete = await read_one_tree(fetcher, site_url, start)
         entries.extend(found)
         read_any = read_any or read
+        if read:
+            complete = complete and tree_complete
+        elif listed:
+            complete = False  # robots.txt listed a sitemap we couldn't read
         if read and not listed:
             break  # the usual places are alternatives: stop at the first that works
-    return Sitemaps(entries, read_any)
+    return Sitemaps(entries, read_any, read_any and complete)
 
 
 async def read_one_tree(
     fetcher: Fetcher, site_url: str, start: str
-) -> tuple[list[SitemapEntry], bool]:
-    """A sitemap and every sitemap nested under it, breadth first."""
+) -> tuple[list[SitemapEntry], bool, bool]:
+    """A sitemap and every sitemap nested under it, breadth first.
+
+    Returns (entries, read, complete). complete is False when a nested file couldn't
+    be read or the limits stopped the walk early.
+    """
     entries: list[SitemapEntry] = []
     read = False
+    complete = True
     queue = deque([(start, 0)])
     seen = {start}
     files = 0
@@ -98,11 +111,13 @@ async def read_one_tree(
         url, depth = queue.popleft()
         files += 1
         result = await fetcher.fetch(url, site_url)
-        if result.status != "ok" or not result.text:
-            continue
-        found, nested = parse_sitemap(result.text, url)
+        found, nested = ([], [])
+        if result.status == "ok" and result.text:
+            found, nested = parse_sitemap(result.text, url)
         if not found and not nested:
-            continue  # not a sitemap, for example an HTML page served for every path
+            # Not fetched, or not a sitemap (for example an HTML page served for every path).
+            complete = complete and depth == 0
+            continue
         read = True
         entries.extend(found)
         if depth + 1 < MAX_DEPTH:
@@ -110,4 +125,8 @@ async def read_one_tree(
                 if child not in seen:
                     seen.add(child)
                     queue.append((child, depth + 1))
-    return entries, read
+        elif nested:
+            complete = False
+    if queue:
+        complete = False
+    return entries, read, read and complete

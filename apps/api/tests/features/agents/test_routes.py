@@ -11,9 +11,11 @@ import pytest
 
 from app.core.config import Settings
 from app.features.agents.app.dependencies import agent_repo, settings, url_check
+from app.features.crawl.app.dependencies import page_repo
 from app.main import app
 from app.worker.app.dependencies import job_repo
 from tests.features.agents.fake_agent_repo import BrokenJobRepo, FakeAgentRepo, allow_every_url
+from tests.features.crawl.fakes import Events, FakePageRepo
 from tests.worker.fake_job_repo import FakeJobRepo
 
 
@@ -32,6 +34,7 @@ async def client(agents: FakeAgentRepo, jobs: FakeJobRepo) -> AsyncIterator[http
     app.dependency_overrides[agent_repo] = lambda: agents
     app.dependency_overrides[job_repo] = lambda: jobs
     app.dependency_overrides[url_check] = lambda: allow_every_url
+    app.dependency_overrides[page_repo] = lambda: FakePageRepo(Events())
     app.dependency_overrides[settings] = lambda: Settings("unused", "voyage-4/1024")
     transport = httpx2.ASGITransport(app=app)
     async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
@@ -52,6 +55,7 @@ async def test_create_then_read_the_agent_and_its_job(
     assert agent["site_url"] == "https://example.com/"
     assert agent["status"] == "importing"
     assert agent["embedding_model"] == "voyage-4/1024"
+    assert agent["pages"] == {"indexed": 0, "skipped": 0, "failed": 0, "chunks": 0}
 
     job = (await client.get(f"/jobs/{body['job_id']}")).json()
     assert job["kind"] == "crawl_site"
