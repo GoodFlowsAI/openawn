@@ -7,7 +7,8 @@ Planned files, in pipeline order:
                  banners (clean_page.py is the entry point)
   chunking/      split by heading, about 300 to 500 tokens, small overlap (split.py is the
                  entry point); the caller stores each chunk with its page URL and title
-  embeddings.py  one multilingual model, query and document modes in the same vector space
+  embeddings/    one multilingual model, query and document modes in the same vector space
+                 (voyage.py; fake.py for tests)
   retrieval.py   pgvector similarity merged with PostgreSQL full-text search
   rerank.py      local cross-encoder, top 20 chunks down to the best 4 or 5
   confidence.py  below the threshold, do not answer: hand over to lead capture
