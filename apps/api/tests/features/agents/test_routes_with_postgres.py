@@ -11,6 +11,9 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.features.agents.app.dependencies import agent_repo, settings, url_check
 from app.features.agents.repo.agent_repo import SqlAgentRepo
+from app.features.crawl.app.agents_link import AgentsThroughUsecases
+from app.features.crawl.app.dependencies import agents_port, page_repo
+from app.features.crawl.repo.page_repo import SqlPageRepo
 from app.main import app
 from app.worker.app.dependencies import job_repo
 from app.worker.repo.job_repo import SqlJobRepo
@@ -26,6 +29,8 @@ async def client(db: Session) -> AsyncIterator[httpx2.AsyncClient]:
     app.dependency_overrides[agent_repo] = lambda: SqlAgentRepo(sessions)
     app.dependency_overrides[job_repo] = lambda: SqlJobRepo(sessions)
     app.dependency_overrides[url_check] = lambda: allow_every_url
+    app.dependency_overrides[page_repo] = lambda: SqlPageRepo(sessions)
+    app.dependency_overrides[agents_port] = lambda: AgentsThroughUsecases(SqlAgentRepo(sessions))
     app.dependency_overrides[settings] = lambda: Settings("unused", "voyage-4/1024")
     transport = httpx2.ASGITransport(app=app)
     async with httpx2.AsyncClient(transport=transport, base_url="http://test") as client:
