@@ -19,3 +19,8 @@ def embedder_for(model_name: str, api_key: str) -> Embedder:
     if model.startswith("voyage-"):
         return VoyageEmbedder(api_key, model=model)
     raise EmbeddingError(f"Unknown embedding model {model_name!r}")
+
+
+def has_meaning(model_name: str) -> bool:
+    """False for fake/1024, whose vectors say nothing about the text."""
+    return not model_name.startswith("fake/")

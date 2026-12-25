@@ -7,18 +7,16 @@ fails, a first import marks the agent failed, so the owner isn't left watching
 """
 
 import logging
-from collections.abc import Callable
 
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import get_settings
 from app.features.agents.repo.agent_repo import SqlAgentRepo
 from app.features.crawl.app.agents_link import AgentsThroughUsecases
+from app.features.crawl.app.embedders import embedder_from_settings
 from app.features.crawl.domain.agent_site import UnknownAgentError
 from app.features.crawl.repo.page_repo import SqlPageRepo
 from app.features.crawl.usecases.import_site import import_site
-from app.rag.embeddings.by_name import embedder_for
-from app.rag.embeddings.embedder import Embedder
+from app.features.crawl.usecases.ports import MakeEmbedder
 from app.rag.loaders.fetch import Fetcher
 from app.rag.loaders.http_client import make_client
 from app.worker.domain.job import Job
@@ -27,13 +25,6 @@ from app.worker.usecases.ports import Handler
 from app.worker.usecases.report_progress import report_progress
 
 logger = logging.getLogger(__name__)
-
-# Model name -> embedder. The app reads the key from the settings; tests pass the fake.
-MakeEmbedder = Callable[[str], Embedder]
-
-
-def embedder_from_settings(model_name: str) -> Embedder:
-    return embedder_for(model_name, get_settings().embedding_api_key)
 
 
 def crawl_site_handler(
