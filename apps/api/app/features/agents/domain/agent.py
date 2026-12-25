@@ -1,0 +1,25 @@
+"""An agent: one customer's chatbot for one website (not a LangChain agent)."""
+
+import uuid
+from dataclasses import dataclass
+from datetime import datetime
+
+IMPORTING = "importing"
+READY = "ready"
+FAILED = "failed"
+
+
+@dataclass(frozen=True)
+class Agent:
+    id: uuid.UUID
+    site_url: str
+    name: str | None
+    status: str  # importing, ready or failed
+    page_limit: int
+    embedding_model: str  # the model its chunk vectors came from, for example "voyage-4/1024"
+    last_synced_at: datetime | None
+    created_at: datetime
+
+
+class AgentNotFoundError(LookupError):
+    pass
