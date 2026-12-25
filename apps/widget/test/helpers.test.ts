@@ -45,7 +45,7 @@ describe("readConfig", () => {
     expect(readConfig(script({ "data-agent": "a1" }))).toEqual({
       agentId: "a1",
       apiUrl: "https://openawn.example.com",
-      position: "right",
+      position: null,
     });
     expect(readConfig(script({ "data-agent": "a1", "data-api": "http://localhost:8000/", "data-position": "left" })))
       .toEqual({ agentId: "a1", apiUrl: "http://localhost:8000", position: "left" });

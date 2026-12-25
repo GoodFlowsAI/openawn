@@ -49,6 +49,14 @@ button { cursor: pointer; }
 .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip svg { width: 13px; height: 13px; flex: none; }
 
+.lead { display: grid; gap: 6px; margin-top: 10px; }
+.lead input { height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.lead button { height: 38px; border: 0; border-radius: 10px; background: var(--color); color: var(--on-color); font-weight: 600; }
+.lead small { color: #8A2A1F; font-size: 12px; }
+.thanks { margin: 8px 0 0; font-weight: 600; }
+.starters { display: flex; flex-wrap: wrap; gap: 6px; }
+.starter { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: 13px; }
+
 .ask { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); }
 .ask input { flex: 1; min-width: 0; height: 40px; padding: 0 14px; border: 1px solid var(--line);
   border-radius: 999px; background: #fff; }

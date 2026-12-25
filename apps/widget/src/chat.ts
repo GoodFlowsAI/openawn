@@ -1,6 +1,6 @@
 // One conversation: send a question, show the answer as it streams.
 
-import { ask, ERRORS, type Settings } from "./api";
+import { ask, ERRORS, sendLead, type Settings } from "./api";
 import type { Config } from "./config";
 import { withoutMarkers } from "./text";
 import type { View } from "./view";
@@ -12,7 +12,7 @@ export function startChat(view: View, config: Config, settings: Settings): void 
   let busy = false;
   const visitor = visitorId();
 
-  view.onAsk(async (question) => {
+  const askQuestion = async (question: string) => {
     if (busy) return;
     busy = true;
     view.setBusy(true);
@@ -32,6 +32,9 @@ export function startChat(view: View, config: Config, settings: Settings): void 
           ended = true;
         } else if (event.type === "not_sure") {
           bubble.setNotice(notSureText(settings));
+          bubble.askForContact((name, phone) =>
+            sendLead(config.apiUrl, config.agentId, { visitorId: visitor, conversationId, name, phone, question }),
+          );
           ended = true;
         } else if (event.type === "error") {
           bubble.setNotice(event.message, true);
@@ -44,10 +47,12 @@ export function startChat(view: View, config: Config, settings: Settings): void 
     if (!ended) bubble.setNotice(text ? withoutMarkers(text) : ERRORS.failed, !text);
     busy = false;
     view.setBusy(false);
-  });
+  };
+  view.onAsk(askQuestion);
+  view.showStarters(settings.starter_questions ?? [], (question) => void askQuestion(question));
 }
 
-// Until the lead form is built, the visitor is told where to ask instead.
+// Then the form asks for the visitor's name and phone, for the owner to call back.
 export function notSureText(settings: Settings): string {
-  return `I'm not sure about that, and I don't want to guess. Please contact ${settings.site_host} directly.`;
+  return `I'm not sure about that, and I don't want to guess. Leave your name and number and someone from ${settings.site_host} will call you.`;
 }

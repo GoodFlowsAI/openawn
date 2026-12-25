@@ -23,7 +23,8 @@ export async function mount(config: Config, parent: HTMLElement = document.body)
   host.id = "openawn-widget";
   parent.append(host);
   const root = host.attachShadow({ mode: "open" });
-  startChat(createView(root, settings, config.position), config, settings);
+  const position = config.position ?? settings.position ?? "right";
+  startChat(createView(root, settings, position), config, settings);
   return root;
 }
 

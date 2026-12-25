@@ -10,9 +10,9 @@ Plain TypeScript in a Shadow DOM, loaded by one script tag. About 5 KB gzipped (
 | --- | --- |
 | `data-agent` | The agent's id (required) |
 | `data-api` | The OpenAwn API; by default, the address `widget.js` came from |
-| `data-position` | `right` (default) or `left` |
+| `data-position` | `right` or `left`; by default, the side the owner picked on Customize |
 
-It follows "The chat widget" in `docs/design.md`: always light, the agent's colour, the answer streamed in, a source chip under every answer, and an honest "not sure" instead of a guess. The lead form arrives with the leads feature; until then, a not-sure reply points the visitor to the site.
+It follows "The chat widget" in `docs/design.md`: always light, the agent's colour, the answer streamed in, a source chip under every answer, and an honest "not sure" instead of a guess. When it isn't sure, it asks for the visitor's name and phone (`POST /agents/{id}/leads`), and the owner gets an email.
 
 ## How it talks to the API
 

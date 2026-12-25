@@ -10,6 +10,8 @@ export interface BotBubble {
   setText(text: string): void;
   addSources(sources: Source[]): void;
   setNotice(text: string, isError?: boolean): void;
+  // The not-sure form. send() returns true when the details were saved.
+  askForContact(send: (name: string, phone: string) => Promise<boolean>): void;
 }
 
 export interface View {
@@ -17,6 +19,7 @@ export interface View {
   addUser(text: string): void;
   addBot(): BotBubble;
   setBusy(busy: boolean): void;
+  showStarters(questions: string[], pick: (question: string) => void): void;
 }
 
 export function createView(root: ShadowRoot, settings: Settings, position: string): View {
@@ -125,10 +128,52 @@ export function createView(root: ShadowRoot, settings: Settings, position: strin
           text.textContent = value;
           scroll();
         },
+        askForContact(send) {
+          const form = el("form", "lead") as HTMLFormElement;
+          form.innerHTML = `
+            <input name="name" placeholder="Your name" aria-label="Your name" maxlength="100" required autocomplete="name">
+            <input name="phone" type="tel" placeholder="Phone number" aria-label="Phone number" maxlength="40" required autocomplete="tel">
+            <button type="submit">Request a call</button>
+            <small role="status"></small>`;
+          const status = form.querySelector("small") as HTMLElement;
+          const button = form.querySelector("button") as HTMLButtonElement;
+          form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const value = (key: string) => (form.elements.namedItem(key) as HTMLInputElement).value.trim();
+            button.disabled = true;
+            status.textContent = "";
+            if (await send(value("name"), value("phone"))) {
+              const thanks = el("p", "thanks");
+              thanks.textContent = `Thanks, ${value("name")}! Someone from ${settings.site_host} will call you soon.`;
+              form.replaceWith(thanks);
+            } else {
+              status.textContent = "Please check your name and number, then try again.";
+              button.disabled = false;
+            }
+            scroll();
+          });
+          message.append(form);
+          scroll();
+        },
       };
     },
     setBusy(busy) {
       send.disabled = busy;
+    },
+    showStarters(questions, pick) {
+      if (!questions.length) return;
+      const list = el("div", "starters");
+      for (const question of questions) {
+        const chip = el("button", "starter") as HTMLButtonElement;
+        chip.type = "button";
+        chip.textContent = question;
+        chip.addEventListener("click", () => {
+          list.remove();
+          pick(question);
+        });
+        list.append(chip);
+      }
+      messages.append(list);
     },
   };
 }

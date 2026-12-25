@@ -7,7 +7,7 @@
 export interface Config {
   agentId: string;
   apiUrl: string;
-  position: "right" | "left";
+  position: "right" | "left" | null; // null: the owner's choice from the settings
 }
 
 export function readConfig(script: HTMLScriptElement): Config | null {
@@ -17,6 +17,6 @@ export function readConfig(script: HTMLScriptElement): Config | null {
   return {
     agentId,
     apiUrl: api.replace(/\/+$/, ""),
-    position: script.dataset.position === "left" ? "left" : "right",
+    position: script.dataset.position === "left" || script.dataset.position === "right" ? script.dataset.position : null,
   };
 }

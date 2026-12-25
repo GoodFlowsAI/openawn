@@ -7,6 +7,8 @@ export interface Settings {
   site_host: string;
   greeting: string;
   color: string;
+  position?: "right" | "left";
+  starter_questions?: string[];
 }
 
 export interface Source {
@@ -37,6 +39,34 @@ export async function getSettings(apiUrl: string, agentId: string): Promise<Sett
   const response = await fetch(`${apiUrl}/agents/${encodeURIComponent(agentId)}/widget`);
   if (!response.ok) throw new Error(`widget settings: HTTP ${response.status}`);
   return response.json();
+}
+
+export interface Lead {
+  visitorId: string;
+  conversationId: string | null;
+  name: string;
+  phone: string;
+  question: string;
+}
+
+// The not-sure form: the visitor's name and phone go to the owner. True when saved.
+export async function sendLead(apiUrl: string, agentId: string, lead: Lead): Promise<boolean> {
+  try {
+    const response = await fetch(`${apiUrl}/agents/${encodeURIComponent(agentId)}/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        visitor_id: lead.visitorId,
+        conversation_id: lead.conversationId,
+        name: lead.name,
+        phone: lead.phone,
+        question: lead.question,
+      }),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function* ask(apiUrl: string, agentId: string, q: Question): AsyncGenerator<ChatEvent> {

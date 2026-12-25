@@ -3,7 +3,7 @@ import { notSureText } from "../src/chat";
 import { mount } from "../src/main";
 import { ANSWER, SETTINGS, sse, streamed } from "./helpers";
 
-const CONFIG = { agentId: "agent-1", apiUrl: "http://api", position: "right" as const };
+const CONFIG = { agentId: "agent-1", apiUrl: "http://api", position: "right" as "right" | "left" | null };
 
 function fakeApi(answer: string) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) =>
@@ -57,8 +57,43 @@ describe("the widget", () => {
 
     await askQuestion(root, "How much is a feasibility study?");
 
-    expect(texts(root).at(-1)).toBe(notSureText(SETTINGS));
+    expect(root.querySelector(".msg.bot:last-of-type > span")!.textContent).toBe(notSureText(SETTINGS));
     expect(root.querySelector(".chip")).toBeNull();
+
+    const form = root.querySelector(".lead") as HTMLFormElement;
+    (form.elements.namedItem("name") as HTMLInputElement).value = "Asha";
+    (form.elements.namedItem("phone") as HTMLInputElement).value = "+971 56 962 0202";
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => expect(root.querySelector(".thanks")).not.toBeNull());
+
+    const calls = (fetch as unknown as { mock: { calls: [string, RequestInit][] } }).mock.calls;
+    const [url, init] = calls.at(-1)!;
+    expect(url).toBe("http://api/agents/agent-1/leads");
+    expect(JSON.parse(init.body as string)).toEqual({
+      visitor_id: expect.any(String),
+      conversation_id: "c",
+      name: "Asha",
+      phone: "+971 56 962 0202",
+      question: "How much is a feasibility study?",
+    });
+    expect(root.querySelector(".thanks")!.textContent).toBe(
+      "Thanks, Asha! Someone from riyada-x.ae will call you soon.",
+    );
+  });
+
+  it("uses the owner's side of the page and starter questions", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url.endsWith("/widget")
+        ? new Response(JSON.stringify({ ...SETTINGS, position: "left", starter_questions: ["Opening hours?"] }))
+        : streamed(ANSWER),
+    ));
+    const root = (await mount({ ...CONFIG, position: null }))!;
+    expect((root.querySelector(".oa") as HTMLElement).dataset.position).toBe("left");
+
+    (root.querySelector(".starter") as HTMLButtonElement).click();
+    await vi.waitFor(() => expect(root.querySelector(".chip")).not.toBeNull());
+    expect(texts(root)).toContain("Opening hours?");
+    expect(root.querySelector(".starter")).toBeNull();
   });
 
   it("never renders markup from an answer", async () => {
