@@ -12,7 +12,7 @@ cookie banners are matched by banner names, not by the word "cookie" alone.
 
 import re
 
-from bs4 import BeautifulSoup, Tag
+from bs4 import BeautifulSoup, Comment, Declaration, Doctype, ProcessingInstruction, Tag
 
 # Never content, wherever they are.
 NOISE_TAGS = ["script", "style", "noscript", "template", "iframe", "svg", "canvas", "form", "nav"]
@@ -36,10 +36,16 @@ PAGE_LAYOUT_NAMES = {
     "skip-link", "top-bar", "topbar",
 }  # fmt: skip
 KEEP = {"html", "body", "main", "article"}
+# Markup that is never page text, though BeautifulSoup keeps it as strings: HTML
+# comments (React's <!--$?--> markers, page builders' "Block section" notes),
+# <!DOCTYPE> and <?xml ...?>.
+NOT_TEXT = (Comment, Declaration, Doctype, ProcessingInstruction)
 
 
 def strip_boilerplate(soup: BeautifulSoup) -> BeautifulSoup:
     """Removes the boilerplate in place and returns the same soup."""
+    for node in soup.find_all(string=lambda text: isinstance(text, NOT_TEXT)):
+        node.extract()
     for tag in soup.find_all(NOISE_TAGS):
         tag.decompose()
     for tag in soup.find_all(is_boilerplate):
