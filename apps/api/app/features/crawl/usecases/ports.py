@@ -10,19 +10,25 @@ from typing import Any, Protocol
 
 from app.features.crawl.domain.agent_site import AgentSite
 from app.features.crawl.domain.page import PageToSave
+from app.features.crawl.domain.page_list import PageCounts, PageSummary
 
 # Saves the import's progress on its job, for the progress screen.
 ReportProgress = Callable[[dict[str, Any]], Awaitable[None]]
 
 
 class Agents(Protocol):
-    async def site_of(self, agent_id: uuid.UUID) -> AgentSite: ...
+    async def site_of(self, agent_id: uuid.UUID) -> AgentSite | None:
+        """None if there is no such agent."""
 
     async def name(self, agent_id: uuid.UUID, name: str) -> None:
         """Name the agent, unless the owner already did."""
 
     async def finish_import(self, agent_id: uuid.UUID, pages_indexed: int) -> str:
         """ready if a page was indexed, else failed. Returns the status."""
+
+    async def give_up(self, agent_id: uuid.UUID) -> None:
+        """The import's last attempt failed. A first import becomes failed; an agent
+        that was ready stays ready and keeps answering from the pages it has."""
 
 
 class PageRepo(Protocol):
@@ -35,3 +41,11 @@ class PageRepo(Protocol):
         An unchanged page keeps its chunks. A skipped or failed page loses them:
         a page that is gone or empty must not keep answering questions.
         """
+
+    async def delete_missing(self, agent_id: uuid.UUID, keep_urls: set[str]) -> int:
+        """Delete the agent's pages (and chunks) not in keep_urls. Returns how many."""
+
+    async def list_pages(self, agent_id: uuid.UUID) -> list[PageSummary]:
+        """In import order: home page first."""
+
+    async def count_pages(self, agent_id: uuid.UUID) -> PageCounts: ...

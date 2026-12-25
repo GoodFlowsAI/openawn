@@ -5,10 +5,14 @@
    chatting while the rest loads (progress.home_page_done).
 3. Record the URLs that won't be fetched (not web pages, blocked by robots.txt).
 4. The other pages in batches of 25: fetch together, embed together, save one by one.
-5. The agent is ready if any page was indexed, failed if none was.
+5. Re-sync: delete pages saved before that the sitemap no longer lists, but only when
+   every sitemap file was read. A sitemap that failed to load, or a site without one,
+   deletes nothing.
+6. The agent is ready if any page was indexed, failed if none was.
 
-Safe to run again (a retry, or a worker that died): pages are saved by URL and
-replace their chunks, and a page whose text hasn't changed isn't embedded again.
+The same run is the first import and every re-sync. Safe to run again (a retry, or
+a worker that died): pages are saved by URL and replace their chunks, and a page
+whose text hasn't changed isn't embedded again.
 """
 
 from dataclasses import replace
@@ -78,6 +82,11 @@ class SiteImport:
             results = await self.fetcher.fetch_pages(list(batch), found.site_url)
             await self.save_batch(results, found.lastmod)
             await self.report(self.progress.as_dict())
+
+        if found.sitemap_complete:
+            keep = {home_url, *others, *(skipped.url for skipped in found.skipped)}
+            removed = await self.pages.delete_missing(self.site.agent_id, keep)
+            self.progress.pages_removed = removed
 
         await self.agents.finish_import(self.site.agent_id, self.progress.pages_indexed)
         self.progress.stage = DONE
