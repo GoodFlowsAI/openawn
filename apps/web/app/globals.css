@@ -22,9 +22,11 @@
 html { background: var(--bg); color: var(--text); }
 body { font-family: var(--font-inter), system-ui, sans-serif; font-size: 15px; line-height: 1.55; }
 h1, h2, h3, .heading { font-family: var(--font-space-grotesk), system-ui, sans-serif; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
-a { color: inherit; }
+@layer base { a { color: inherit; } }
 :focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
+/* Component classes sit in a layer so Tailwind utilities (pl-11, h-9…) can override them. */
+@layer components {
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 20px;
   border-radius: var(--radius-button); font-weight: 600; font-size: 15px; white-space: nowrap; cursor: pointer; text-decoration: none; }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: .5; cursor: default; }
@@ -45,6 +47,8 @@ textarea.input { height: auto; padding: 10px 14px; }
 .pulse { animation: pulse 1.4s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+}
+
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .code { background: var(--code-bg); color: var(--code-text); border-radius: 14px; padding: 18px 20px; overflow-x: auto;
   font: 13.5px/1.6 ui-monospace, Menlo, monospace; }
