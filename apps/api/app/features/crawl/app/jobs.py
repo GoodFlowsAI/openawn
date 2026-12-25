@@ -1,7 +1,9 @@
-"""The crawl_site job: the worker runs it after POST /agents queues it.
+"""The crawl_site job: the first import (POST /agents) and every re-sync
+(POST /agents/{id}/resync) run it.
 
 A failed attempt is retried by the worker (3 attempts in all). When the last attempt
-fails, the agent is marked failed, so the owner isn't left watching "importing".
+fails, a first import marks the agent failed, so the owner isn't left watching
+"importing"; an agent that was ready stays ready.
 """
 
 import logging
@@ -12,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.core.config import get_settings
 from app.features.agents.repo.agent_repo import SqlAgentRepo
 from app.features.crawl.app.agents_link import AgentsThroughUsecases
+from app.features.crawl.domain.agent_site import UnknownAgentError
 from app.features.crawl.repo.page_repo import SqlPageRepo
 from app.features.crawl.usecases.import_site import import_site
 from app.rag.embeddings.by_name import embedder_for
@@ -47,8 +50,10 @@ def crawl_site_handler(
         async def report(progress: dict) -> None:
             await report_progress(jobs, job.id, progress)
 
+        site = await agents.site_of(job.agent_id)
+        if site is None:
+            raise UnknownAgentError(job.agent_id)  # deleted since; its jobs go with it
         try:
-            site = await agents.site_of(job.agent_id)
             embedder = make_embedder(site.embedding_model)
             async with make_client() as client:
                 fetcher = Fetcher(client, trusted_hosts)
@@ -58,14 +63,15 @@ def crawl_site_handler(
         except Exception:
             if job.attempts >= job.max_attempts:
                 logger.warning("Import for agent %s failed for the last time", job.agent_id)
-                await agents.finish_import(job.agent_id, pages_indexed=0)
+                await agents.give_up(job.agent_id)
             raise
         logger.info(
-            "Imported agent %s: %s indexed, %s skipped, %s failed",
+            "Imported agent %s: %s indexed, %s skipped, %s failed, %s removed",
             job.agent_id,
             result.pages_indexed,
             result.pages_skipped,
             result.pages_failed,
+            result.pages_removed,
         )
 
     return crawl_site
