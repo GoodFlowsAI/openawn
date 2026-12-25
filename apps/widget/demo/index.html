@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  A plain page to try the widget locally:
+    pnpm build && python3 -m http.server 8080
+    open http://localhost:8080/demo/?agent=AGENT_ID&api=http://localhost:8000
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenAwn widget demo</title>
+    <style>
+      body { margin: 0; font: 16px/1.6 Georgia, serif; color: #222; background: #faf8f4; }
+      main { max-width: 640px; margin: 0 auto; padding: 48px 24px; }
+      code { background: #eee; padding: 2px 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>A customer's website</h1>
+      <p>This page stands in for any website. The chat widget sits in the bottom right corner.</p>
+      <p id="help" hidden>Add <code>?agent=AGENT_ID&amp;api=http://localhost:8000</code> to this page's address.</p>
+    </main>
+    <script>
+      // The same tag a site owner pastes, built from this page's address.
+      const params = new URLSearchParams(location.search);
+      if (!params.get("agent")) document.getElementById("help").hidden = false;
+      const tag = document.createElement("script");
+      tag.src = "../dist/widget.js";
+      tag.dataset.agent = params.get("agent") || "";
+      tag.dataset.api = params.get("api") || "http://localhost:8000";
+      if (params.get("position")) tag.dataset.position = params.get("position");
+      document.body.append(tag);
+    </script>
+  </body>
+</html>
