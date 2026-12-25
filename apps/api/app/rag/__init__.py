@@ -5,7 +5,8 @@ Planned files, in pipeline order:
                  place LangChain is used, with splitting)
   cleaning.py    strip menus, footers and cookie banners
   chunking.py    split by heading, about 300 to 500 tokens, small overlap, keep URL and title
-  embeddings.py  one multilingual model, query and document modes in the same vector space
+  embeddings/    one multilingual model, query and document modes in the same vector space
+                 (voyage.py; fake.py for tests)
   retrieval.py   pgvector similarity merged with PostgreSQL full-text search
   rerank.py      local cross-encoder, top 20 chunks down to the best 4 or 5
   confidence.py  below the threshold, do not answer: hand over to lead capture
