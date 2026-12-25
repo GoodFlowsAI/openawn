@@ -1,16 +1,16 @@
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.features.crawl.repo.tables import Chunk
+from app.features.crawl.repo.tables import ChunkRow
 from tests.database.factories import make_agent, make_chunk, make_page, unit_vector
 
 
 def nearest_chunks(db: Session, agent_id, query: list[float]) -> list[str]:
     """The agent's chunks, closest to the query vector first (cosine distance)."""
     rows = db.scalars(
-        select(Chunk.content)
-        .where(Chunk.agent_id == agent_id)
-        .order_by(Chunk.embedding.cosine_distance(query))
+        select(ChunkRow.content)
+        .where(ChunkRow.agent_id == agent_id)
+        .order_by(ChunkRow.embedding.cosine_distance(query))
         .limit(5)
     )
     return list(rows)
