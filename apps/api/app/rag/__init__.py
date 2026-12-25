@@ -4,7 +4,8 @@ Planned files, in pipeline order:
   loaders.py     LangChain loaders behind our own load(source) -> documents (the only
                  place LangChain is used, with splitting)
   cleaning.py    strip menus, footers and cookie banners
-  chunking.py    split by heading, about 300 to 500 tokens, small overlap, keep URL and title
+  chunking/      split by heading, about 300 to 500 tokens, small overlap (split.py is the
+                 entry point); the caller stores each chunk with its page URL and title
   embeddings.py  one multilingual model, query and document modes in the same vector space
   retrieval.py   pgvector similarity merged with PostgreSQL full-text search
   rerank.py      local cross-encoder, top 20 chunks down to the best 4 or 5
