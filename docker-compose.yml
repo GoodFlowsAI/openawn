@@ -1,6 +1,17 @@
-# Local development and self-hosting.
-# Today this runs the database. The api, worker and web services are added here
-# as each one is built, so `docker compose up` always starts everything that exists.
+# Local development and self-hosting: `docker compose up` starts the database, applies
+# the migrations, then runs the API (http://localhost:8000) and the background worker.
+# For development with live reload, run only the database (`make db`) and use `make dev`.
+#
+# Settings come from .env (see .env.example): EMBEDDING_MODEL and EMBEDDING_API_KEY.
+# DB_PORT and API_PORT change the ports on your machine.
+
+x-api-image: &api-image
+  build: ./apps/api
+  image: openawn-api:local
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER:-openawn}:${POSTGRES_PASSWORD:-openawn}@db:5432/${POSTGRES_DB:-openawn}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-voyage-4/1024}
+    EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
 
 services:
   db:
@@ -10,7 +21,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openawn}
       POSTGRES_DB: ${POSTGRES_DB:-openawn}
     ports:
-      - "5432:5432"
+      - "${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -18,6 +29,35 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Creates or updates the tables, then exits. The API and worker wait for it.
+  migrate:
+    <<: *api-image
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *api-image
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    <<: *api-image
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 60s  # let a running import finish its batch
 
 volumes:
   pgdata:

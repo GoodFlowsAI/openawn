@@ -11,8 +11,12 @@ app/
 ├── rag/         # the answer engine, one file per step
 └── worker/      # background jobs from the PostgreSQL queue table (same four folders)
 migrations/      # Alembic, plain SQL (see migrations/README.md)
+scripts/         # bench_import.py: time an import, stage by stage
 tests/
 ├── database/    # tests that run on a real Postgres with pgvector
+├── features/    # agents and crawl: use cases, repos, routes
+├── rag/         # loaders, cleaning, chunking, embeddings
+├── scripts/     # the benchmark
 └── worker/      # the queue and the worker loop
 ```
 
@@ -57,3 +61,32 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 Or from the repo root: `make dev`, `make worker`, `make test`, `make lint`, `make migrate`.
+
+## Self-host with Docker
+
+From the repo root, on any machine with Docker:
+
+```bash
+cp .env.example .env        # set EMBEDDING_API_KEY (Voyage); leave the rest as it is
+docker compose up -d --build --wait
+curl http://localhost:8000/health
+```
+
+This starts Postgres with pgvector, applies the migrations, then runs the API on port 8000
+and the worker. One image (`apps/api/Dockerfile`) serves all three; the token file for
+chunking is inside it, so containers need no download at start. `DB_PORT` and `API_PORT`
+in `.env` change the ports on your machine.
+
+Without a Voyage key, set `EMBEDDING_MODEL=fake/1024` to try the import end to end: pages
+are fetched, cleaned and saved, but the vectors mean nothing, so only full-text search
+finds answers. Don't use it for a real site.
+
+## Benchmark an import
+
+```bash
+make bench URL=https://example.com                       # fake vectors, no cost
+make bench URL=https://example.com EMBED=voyage-4/1024   # real Voyage calls (paid)
+```
+
+It prints the time for each stage (find pages, fetch, clean, chunk, embed) and the page,
+chunk and token counts. It saves nothing.
