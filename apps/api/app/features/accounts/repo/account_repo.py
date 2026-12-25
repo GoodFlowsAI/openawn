@@ -17,6 +17,11 @@ class SqlAccountRepo:
     def __init__(self, sessions: async_sessionmaker[AsyncSession]) -> None:
         self.sessions = sessions
 
+    async def get_user(self, user_id: uuid.UUID) -> User | None:
+        async with self.sessions() as session:
+            row = await session.get(UserRow, user_id)
+            return User(row.id, row.email, row.name) if row else None
+
     async def user_by_email(self, email: str, name: str | None) -> User:
         async with self.sessions.begin() as session:
             row = (
