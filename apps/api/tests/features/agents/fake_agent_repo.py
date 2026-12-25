@@ -31,6 +31,16 @@ class FakeAgentRepo:
     async def set_status(self, agent_id: uuid.UUID, status: str) -> None:
         self.agents[agent_id] = replace(self.agents[agent_id], status=status)
 
+    async def set_name_if_empty(self, agent_id: uuid.UUID, name: str) -> None:
+        if self.agents[agent_id].name is None:
+            self.agents[agent_id] = replace(self.agents[agent_id], name=name)
+
+    async def finish_sync(self, agent_id: uuid.UUID, status: str) -> None:
+        agent = replace(self.agents[agent_id], status=status)
+        if status == "ready":
+            agent = replace(agent, last_synced_at=datetime.now(UTC))
+        self.agents[agent_id] = agent
+
 
 async def allow_every_url(url: str) -> None:
     """A URL check that accepts everything, for tests that don't look up DNS."""
