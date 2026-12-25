@@ -1,6 +1,9 @@
-"""One folder per product feature.
+"""One folder per product feature, each with the same four folders:
 
-Each feature folder holds its own router.py (HTTP endpoints), service.py (logic),
-schemas.py (request and response shapes), models.py (database tables), jobs.py
-(slow work the worker runs, if any) and tests.
+app/       entry points: routes.py (HTTP endpoints), schemas.py, jobs.py (worker handlers)
+usecases/  one action per file, plus ports.py (interfaces for repos and outside services)
+domain/    plain dataclasses and business rules; no framework imports
+repo/      database code: tables.py (SQLAlchemy) and repositories
+
+Imports only point inward: app -> usecases -> domain. See CLAUDE.md, "Inside a feature".
 """
