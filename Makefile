@@ -1,4 +1,4 @@
-.PHONY: dev worker db migrate stop test lint eval
+.PHONY: dev worker db migrate stop test lint eval bench up
 
 # Start the database, apply migrations, then the API with live reload
 dev: migrate
@@ -18,6 +18,17 @@ migrate: db
 
 stop:
 	docker compose down
+
+# Everything in Docker: database, migrations, API (http://localhost:8000) and worker
+up:
+	docker compose up -d --build --wait
+
+# Time an import of one site, stage by stage, without saving it:
+#   make bench URL=https://example.com                       (fake vectors, no cost)
+#   make bench URL=https://example.com EMBED=voyage-4/1024   (real Voyage calls, paid)
+EMBED ?= fake/1024
+bench:
+	cd apps/api && uv run python -m scripts.bench_import $(URL) --embed $(EMBED)
 
 # The tests use their own database (openawn_test) on the local Postgres
 test: db
