@@ -15,6 +15,7 @@ dependencies = [
     "pgvector>=0.5.1",
     "psycopg[binary]>=3.3.11",
     "sqlalchemy[asyncio]>=2.1.10",
+    "trafilatura>=2.4.0",
     "uvicorn[standard]>=0.30",
 ]
 
