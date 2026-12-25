@@ -4,13 +4,22 @@ Each feature in app/features/ has its own router. Register it here with one line
 """
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.features.agents.app import routes as agents
+from app.features.chat.app import routes as chat
 from app.features.crawl.app import routes as crawl
 from app.worker.app import routes as jobs
 
 app = FastAPI(title="OpenAwn API")
+# The widget calls the chat routes from every customer's website. No cookies are
+# sent (allow_credentials is off), so any origin is safe for now. Sign-in (cookies)
+# will need its own, narrower rule for the dashboard's origin.
+app.add_middleware(
+    CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"]
+)
 app.include_router(agents.router)
+app.include_router(chat.router)
 app.include_router(crawl.router)
 app.include_router(jobs.router)
 
