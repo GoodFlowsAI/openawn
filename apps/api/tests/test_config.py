@@ -1,4 +1,6 @@
-from app.core.config import sqlalchemy_url
+import pytest
+
+from app.core.config import get_settings, sqlalchemy_url
 
 
 def test_neon_style_url_gets_the_psycopg_driver() -> None:
@@ -15,3 +17,13 @@ def test_short_postgres_scheme_also_works() -> None:
 def test_url_that_already_names_a_driver_is_kept() -> None:
     url = "postgresql+psycopg://user:pass@localhost:5432/app"
     assert sqlalchemy_url(url) == url
+
+
+def test_embedding_model_defaults_to_voyage_4(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EMBEDDING_MODEL", "")  # .env.example leaves it empty
+    assert get_settings().embedding_model == "voyage-4/1024"
+
+
+def test_embedding_model_can_be_changed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EMBEDDING_MODEL", "voyage-4-lite/1024")
+    assert get_settings().embedding_model == "voyage-4-lite/1024"
