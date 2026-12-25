@@ -7,6 +7,7 @@ One context per file:
   batching.py  split many texts into calls that stay under the provider's limits
   retry.py     wait and try again on 429 and 5xx answers
   fake.py      fixed vectors for tests: no network, no cost
+  by_name.py   the embedder for a model name such as "voyage-4/1024"
 
 Document and query vectors from one model share a vector space; vectors from two
 models don't. So an agent records the model its chunks came from (agents.embedding_model)
