@@ -11,6 +11,7 @@ import hashlib
 import uuid
 from dataclasses import asdict
 from typing import Annotated
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
@@ -31,13 +32,17 @@ router = APIRouter(prefix="/agents/{agent_id}", tags=["chat"])
 
 @router.get("/widget", response_model=WidgetSettingsResponse)
 async def widget_settings(
-    agent_id: uuid.UUID, agents: Annotated[ChatAgents, Depends(chat_agents)]
+    agent_id: uuid.UUID, request: Request, agents: Annotated[ChatAgents, Depends(chat_agents)]
 ) -> WidgetSettingsResponse:
+    """Also how an agent goes live: the browser names the page's site in Origin."""
+    page = request.headers.get("origin") or request.headers.get("referer") or ""
     try:
-        settings = await get_widget_settings(agent_id, agents)
+        settings = await get_widget_settings(agent_id, agents, urlsplit(page).hostname)
     except UnknownAgentError as error:
         raise HTTPException(404, "No such agent") from error
-    return WidgetSettingsResponse(**asdict(settings))
+    return WidgetSettingsResponse(
+        **(asdict(settings) | {"starter_questions": list(settings.starter_questions)})
+    )
 
 
 @router.post("/chat")

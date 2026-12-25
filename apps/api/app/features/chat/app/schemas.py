@@ -1,6 +1,7 @@
 """Request and response bodies of the chat routes."""
 
 import uuid
+from datetime import datetime
 
 from pydantic import BaseModel, Field
 
@@ -19,3 +20,29 @@ class WidgetSettingsResponse(BaseModel):
     site_host: str
     greeting: str
     color: str
+    position: str  # right or left
+    starter_questions: list[str]
+
+
+class ConversationResponse(BaseModel):
+    id: uuid.UUID
+    started_at: datetime
+    last_message_at: datetime
+    questions: int
+    not_sure: int
+    first_question: str | None
+
+
+class MessageResponse(BaseModel):
+    role: str
+    content: str
+    sources: list[dict]
+    not_sure: bool
+    created_at: datetime
+
+
+class ChatStatsResponse(BaseModel):
+    conversations: int
+    questions: int
+    answered_with_source: int
+    not_sure: int

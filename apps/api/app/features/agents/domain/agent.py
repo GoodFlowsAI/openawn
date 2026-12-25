@@ -20,6 +20,11 @@ class Agent:
     last_synced_at: datetime | None
     created_at: datetime
     owner_id: uuid.UUID | None = None  # None until the owner signs in at install
+    color: str | None = None  # None: the widget's default colour
+    greeting: str | None = None  # None: the widget's default greeting
+    position: str = "right"
+    starter_questions: tuple[str, ...] = ()
+    live_at: datetime | None = None  # first time the widget loaded on the agent's site
 
 
 class AgentNotFoundError(LookupError):

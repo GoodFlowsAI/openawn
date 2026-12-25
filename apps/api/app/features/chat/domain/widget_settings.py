@@ -1,6 +1,6 @@
-"""What the widget shows before the first question: name, colour, greeting.
+"""What the widget shows before the first question: name, colour, greeting, side.
 
-Until the owner can change them (agent settings, later), they are set from the site.
+The owner sets them on Customize; until then they come from the site.
 """
 
 from dataclasses import dataclass
@@ -17,12 +17,16 @@ class WidgetSettings:
     site_host: str
     greeting: str
     color: str
+    position: str
+    starter_questions: tuple[str, ...]
 
 
 def default_settings(agent: ChatAgent) -> WidgetSettings:
     return WidgetSettings(
         name=agent.display_name,
         site_host=agent.site_host,
-        greeting=f"Hi! Ask me anything about {agent.display_name}.",
-        color=DEFAULT_COLOR,
+        greeting=agent.greeting or f"Hi! Ask me anything about {agent.display_name}.",
+        color=agent.color or DEFAULT_COLOR,
+        position=agent.position,
+        starter_questions=agent.starter_questions,
     )

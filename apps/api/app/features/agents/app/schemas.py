@@ -34,3 +34,23 @@ class AgentResponse(BaseModel):
     pages: PageCounts
     claimed: bool  # saved to an owner's account
     yours: bool  # saved to the signed-in owner's account
+    color: str | None  # None: the widget's default
+    greeting: str | None  # None: the widget's default
+    position: str
+    starter_questions: list[str]
+    live_at: datetime | None  # first seen on the agent's own site
+    install_snippet: str  # the line to paste before </body>
+
+
+class SettingsRequest(BaseModel):
+    """PATCH /agents/{agent_id}: only the fields sent change."""
+
+    name: str | None = Field(default=None, max_length=200)
+    color: str | None = Field(default=None, max_length=20, examples=["#C8F051"])
+    greeting: str | None = Field(default=None, max_length=1000)
+    position: str | None = Field(default=None, examples=["right"])
+    starter_questions: list[str] | None = Field(default=None, max_length=20)
+
+
+class InstallEmailRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)

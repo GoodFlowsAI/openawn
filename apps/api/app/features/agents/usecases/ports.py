@@ -6,9 +6,11 @@ real URL check. Tests use fakes.
 
 import uuid
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Protocol
 
 from app.features.agents.domain.agent import Agent
+from app.features.agents.domain.agent_settings import SettingsChange
 
 # Raises InvalidSiteUrl unless the address is a public website we may fetch
 # (not localhost, not a private network address).
@@ -36,3 +38,9 @@ class AgentRepo(Protocol):
 
     async def owned_by(self, user_id: uuid.UUID) -> list[Agent]:
         """The user's agents, newest first."""
+
+    async def update_settings(self, agent_id: uuid.UUID, change: SettingsChange) -> None:
+        """Save the fields of the change that are not None."""
+
+    async def set_live(self, agent_id: uuid.UUID, now: datetime) -> bool:
+        """Record live_at unless it is set; True if this call set it."""

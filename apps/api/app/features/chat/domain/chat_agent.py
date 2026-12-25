@@ -10,6 +10,11 @@ class ChatAgent:
     id: uuid.UUID
     name: str | None  # None until the import names it, or the owner does
     site_url: str
+    color: str | None = None  # None: DEFAULT_COLOR
+    greeting: str | None = None  # None: the default greeting
+    position: str = "right"
+    starter_questions: tuple[str, ...] = ()
+    live: bool = False  # the widget has been seen on the agent's own site
 
     @property
     def site_host(self) -> str:

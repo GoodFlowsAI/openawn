@@ -15,9 +15,13 @@ AGENT = ChatAgent(uuid.uuid4(), "Green Valley School", "https://www.greenvalley.
 class FakeChatAgents:
     def __init__(self, *agents: ChatAgent) -> None:
         self.agents = {agent.id: agent for agent in agents or (AGENT,)}
+        self.seen: list[tuple[uuid.UUID, str]] = []
 
     async def get(self, agent_id: uuid.UUID) -> ChatAgent | None:
         return self.agents.get(agent_id)
+
+    async def seen_on(self, agent_id: uuid.UUID, page_host: str) -> None:
+        self.seen.append((agent_id, page_host))
 
 
 @dataclass
