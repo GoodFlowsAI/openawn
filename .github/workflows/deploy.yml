@@ -1,0 +1,52 @@
+name: Deploy
+
+# Every push to main: run CI, then deploy to Google Cloud with infra/gcp/deploy.sh.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, in order, so two migrations never run together.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    # Skipped until infra/gcp/setup.sh has run and its four repository variables are saved.
+    if: vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write # sign in to Google Cloud with a short-lived token, no key file
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      REGION: ${{ vars.GCP_REGION }}
+      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/openawn/api:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Google only accepts this for pushes to main of this repository (infra/gcp/steps/5-github-signin.sh).
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SA }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push the image (tagged with the commit)
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build --tag "$IMAGE" apps/api
+          docker push "$IMAGE"
+
+      - name: Migrate, then deploy the API and the worker
+        run: infra/gcp/deploy.sh "$IMAGE"

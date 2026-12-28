@@ -1,9 +1,9 @@
 name: CI
 
+# Pull requests run it here; pushes to main run it through deploy.yml, before the deploy.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 jobs:
   api:
@@ -41,3 +41,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: shellcheck -x --severity=warning infra/gcp/*.sh infra/gcp/steps/*.sh
       - run: DRY_RUN=1 GITHUB_REPO_ID=1 infra/gcp/setup.sh
+      - run: DRY_RUN=1 infra/gcp/deploy.sh asia-south1-docker.pkg.dev/openawn-prod/openawn/api:test
