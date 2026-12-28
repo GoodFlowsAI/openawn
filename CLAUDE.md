@@ -25,15 +25,15 @@ OpenAwn is an open-source AI support agent for websites, built by GoodFlows (goo
 | --- | --- |
 | Backend API and AI engine | Python, FastAPI |
 | Background jobs (crawl, embed, re-sync, emails) | One Python worker; jobs in a PostgreSQL queue table (no Redis or separate queue for the MVP) |
-| Database and search | Neon Postgres with pgvector (HNSW) plus PostgreSQL full-text search (plain Postgres with pgvector when self-hosted) |
+| Database and search | Cloud SQL for PostgreSQL with pgvector (HNSW) plus PostgreSQL full-text search, in Mumbai (plain Postgres with pgvector when self-hosted) |
 | Content loading | LangChain document loaders (sitemap, URL, PDF), wrapped behind our own `load(source) -> documents` interface |
 | Dashboard and landing page | React, Next.js, Tailwind CSS (one app) |
 | Chat widget | Plain TypeScript in a Shadow DOM, under 30 KB, loaded by one script tag |
 | AI models | A Haiku-class model by default (the evaluation set picks the exact one), switchable per customer; bring-your-own-key supported |
 | Email | Resend (lead alerts, sign-in links, install emails) |
 | Observability | Langfuse (open source) for AI answer traces; Grafana reading Cloud Logging directly (no Alloy) for app logs |
-| Hosting (cloud) | Google Cloud Run (Mumbai), Neon Postgres, Cloudflare for the widget file and landing page |
-| Deploys | GitHub Actions to Cloud Run |
+| Hosting (cloud) | Google Cloud Run and Cloud SQL, both in Mumbai (`asia-south1`); Cloudflare for the widget file and landing page |
+| Deploys | GitHub Actions to Cloud Run, signed in with Workload Identity (no key files); setup scripts in `infra/gcp/` |
 | Tooling | uv and ruff for Python; pnpm for the web app and widget |
 | Later | A Go gateway in front of the Python engine for high connection loads (rate limits, streaming, API keys). The AI engine stays in Python. |
 
@@ -58,6 +58,7 @@ apps/
 ├── web/                  # Next.js: landing, setup flow, dashboard (follow docs/design.md)
 └── widget/               # TypeScript widget, own MIT LICENSE
 eval/                     # evaluation datasets and run_eval.py
+infra/gcp/                # Google Cloud setup and deploy scripts (see its README)
 docs/                     # product-vision.md, design.md
 ```
 

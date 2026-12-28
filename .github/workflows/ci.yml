@@ -33,3 +33,11 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest
+
+  # The Google Cloud setup scripts: lint them, then print every command without running any.
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -x --severity=warning infra/gcp/*.sh infra/gcp/steps/*.sh
+      - run: DRY_RUN=1 GITHUB_REPO_ID=1 infra/gcp/setup.sh
