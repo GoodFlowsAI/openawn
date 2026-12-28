@@ -50,7 +50,7 @@ def crawl_site_handler(
         try:
             site = await agents.site_of(job.agent_id)
             embedder = make_embedder(site.embedding_model)
-            async with make_client() as client:
+            async with make_client(trusted_hosts) as client:
                 fetcher = Fetcher(client, trusted_hosts)
                 result = await import_site(
                     site, agents, SqlPageRepo(sessions), fetcher, embedder, report
