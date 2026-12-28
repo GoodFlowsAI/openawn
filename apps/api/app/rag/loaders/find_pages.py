@@ -35,7 +35,7 @@ class SitePages:
     found: int  # same-site URLs found before the 200 cap
     lastmod: dict[str, datetime]  # from the sitemap, where it gives one
     sitemap_read: bool  # False: the pages came from the home page's links instead
-    sitemap_complete: bool  # every sitemap file was read; see Sitemaps.complete
+    sitemap_complete: bool  # robots.txt and every sitemap were read; see Sitemaps.complete
 
 
 async def find_pages(fetcher: Fetcher, url: str) -> SitePages:
@@ -68,5 +68,5 @@ async def find_pages(fetcher: Fetcher, url: str) -> SitePages:
         found=picked.found,
         lastmod=lastmod,
         sitemap_read=sitemaps.read,
-        sitemap_complete=sitemaps.complete,
+        sitemap_complete=sitemaps.complete and robots.read,
     )

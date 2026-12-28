@@ -33,6 +33,13 @@ class FetchResult:
     content_type: str | None = None
     text: str | None = None  # the decoded body, when status is "ok"
 
+    @property
+    def missing(self) -> bool:
+        """The site answered that it has no such file. A timeout, a 429 ("too many requests")
+        or a 503 tells us nothing: the file may be there next time."""
+        status = self.http_status or 0
+        return 400 <= status < 500 and status != 429
+
 
 class Fetcher:
     """Fetches for one crawl. Holds the HTTP client and the limits."""

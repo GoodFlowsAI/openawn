@@ -24,7 +24,8 @@ class Agents(Protocol):
         """Name the agent, unless the owner already did."""
 
     async def finish_import(self, agent_id: uuid.UUID, pages_indexed: int) -> str:
-        """ready if a page was indexed, else failed. Returns the status."""
+        """pages_indexed: all the agent has. ready if there are any, else failed.
+        Returns the status."""
 
     async def give_up(self, agent_id: uuid.UUID) -> None:
         """The import's last attempt failed. A first import becomes failed; an agent
@@ -39,7 +40,8 @@ class PageRepo(Protocol):
         """Save one page and replace its chunks, in one transaction.
 
         An unchanged page keeps its chunks. A skipped or failed page loses them:
-        a page that is gone or empty must not keep answering questions.
+        a page that is gone or empty must not keep answering questions. Don't call this
+        for a page marked keep_saved.
         """
 
     async def delete_missing(self, agent_id: uuid.UUID, keep_urls: set[str]) -> int:
