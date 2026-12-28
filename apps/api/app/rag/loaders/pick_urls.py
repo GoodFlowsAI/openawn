@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from urllib.parse import urlsplit
 
 from app.rag.loaders.robots import Robots
-from app.rag.loaders.site import normalise_url, same_site
+from app.rag.loaders.site import clean_link, normalise_url, same_site
 
 MAX_PAGES = 200
 
@@ -52,8 +52,10 @@ def pick_urls(
     home = normalise_url(home)
     unique: list[str] = []
     seen: set[str] = set()
-    for url in [home, *candidates]:
-        url = normalise_url(url)
+    for candidate in [home, *candidates]:
+        url = clean_link(candidate)
+        if url is None:
+            continue
         is_web_url = urlsplit(url).scheme in ("http", "https")
         if url not in seen and is_web_url and same_site(url, site_url):
             seen.add(url)

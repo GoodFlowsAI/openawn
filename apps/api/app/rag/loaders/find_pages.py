@@ -17,7 +17,7 @@ from app.rag.loaders.fetch import Fetcher, FetchResult
 from app.rag.loaders.home_links import same_site_links
 from app.rag.loaders.pick_urls import SkippedUrl, pick_urls
 from app.rag.loaders.robots import load_robots
-from app.rag.loaders.site import home_url, normalise_url
+from app.rag.loaders.site import clean_link, home_url, normalise_url
 from app.rag.loaders.sitemap import read_sitemaps
 from app.rag.loaders.url_safety import check_url_is_public
 
@@ -55,7 +55,9 @@ async def find_pages(fetcher: Fetcher, url: str) -> SitePages:
 
     picked = pick_urls(candidates, normalise_url(home.final_url), site_url, robots)
     lastmod = {
-        normalise_url(entry.url): entry.lastmod for entry in sitemaps.entries if entry.lastmod
+        url: entry.lastmod
+        for entry in sitemaps.entries
+        if entry.lastmod and (url := clean_link(entry.url))
     }
     return SitePages(
         site_url=site_url,
