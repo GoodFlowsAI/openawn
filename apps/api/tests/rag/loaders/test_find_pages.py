@@ -81,3 +81,24 @@ async def test_a_private_address_is_refused_before_any_request() -> None:
     async with fixture_fetcher() as fetcher:
         with pytest.raises(UrlRefusedError):
             await find_pages(fetcher, "http://10.0.0.7/")
+
+
+async def test_a_malformed_link_on_the_home_page_is_skipped() -> None:
+    links = '<a href="http://[your-site]/x">Oops</a> <a href="/fees">Fees</a>'
+    with serve({"/": page("Home", links)}) as site:
+        async with fixture_fetcher() as fetcher:
+            found = await find_pages(fetcher, site.url)
+    assert found.page_urls == [f"{site.url}/", f"{site.url}/fees"]
+
+
+async def test_a_malformed_address_in_the_sitemap_is_skipped() -> None:
+    with serve({"/": page("Home")}) as site:
+        site.routes["/sitemap.xml"] = xml(
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+            "<url><loc>http://[your-site]/x</loc><lastmod>2026-12-01</lastmod></url>"
+            f"<url><loc>{site.url}/fees</loc></url>"
+            "</urlset>"
+        )
+        async with fixture_fetcher() as fetcher:
+            found = await find_pages(fetcher, site.url)
+    assert found.page_urls == [f"{site.url}/", f"{site.url}/fees"]
