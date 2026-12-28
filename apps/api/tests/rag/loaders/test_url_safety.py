@@ -37,6 +37,7 @@ def test_internet_addresses_are_public(address: str) -> None:
         ("ftp://example.com/", "Only http and https"),
         ("file:///etc/passwd", "Only http and https"),
         ("http://", "no host name"),
+        ("http://[your-site]/x", "not valid"),
         ("http://user:secret@8.8.8.8/", "user name or password"),
         ("http://localhost:8000/", "private network address"),
         ("http://169.254.169.254/latest/meta-data/", "private network address"),

@@ -11,10 +11,11 @@ from app.rag.loaders.http_client import make_client
 async def fixture_fetcher(
     timeout_seconds: float = TIMEOUT_SECONDS, max_bytes: int = MAX_BYTES, concurrency: int = 8
 ) -> AsyncIterator[Fetcher]:
-    async with make_client() as client:
+    trusted_hosts = frozenset({"127.0.0.1"})
+    async with make_client(trusted_hosts) as client:
         yield Fetcher(
             client,
-            trusted_hosts=frozenset({"127.0.0.1"}),
+            trusted_hosts=trusted_hosts,
             timeout_seconds=timeout_seconds,
             max_bytes=max_bytes,
             concurrency=concurrency,
