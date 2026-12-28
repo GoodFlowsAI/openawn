@@ -4,6 +4,10 @@
 #
 # Settings come from .env (see .env.example): EMBEDDING_MODEL and EMBEDDING_API_KEY.
 # DB_PORT and API_PORT change the ports on your machine.
+#
+# Both ports answer only on this machine (127.0.0.1). Docker opens published ports past
+# the firewall (ufw), so without that anyone on the internet could reach the database.
+# To put the API online, run a web server with HTTPS in front of it: see apps/api/README.md.
 
 x-api-image: &api-image
   build: ./apps/api
@@ -21,7 +25,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-openawn}
       POSTGRES_DB: ${POSTGRES_DB:-openawn}
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -41,7 +45,7 @@ services:
   api:
     <<: *api-image
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     depends_on:
       migrate:
         condition: service_completed_successfully
