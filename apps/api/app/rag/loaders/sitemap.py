@@ -12,6 +12,7 @@ from datetime import datetime
 
 from bs4 import BeautifulSoup
 from langchain_community.document_loaders.sitemap import SitemapLoader
+from lxml import etree
 
 from app.rag.loaders.fetch import Fetcher
 from app.rag.loaders.site import home_url
@@ -34,7 +35,8 @@ class SitemapEntry:
 class Sitemaps:
     entries: list[SitemapEntry]
     read: bool  # True when at least one sitemap file was fetched and parsed
-    # True when every sitemap file was read: none failed, none left out by the limits.
+    # True when every sitemap file was read whole: none failed, none cut off, none left out
+    # by the limits.
     # Only then may a re-sync delete pages that are no longer listed.
     complete: bool = False
 
@@ -55,6 +57,19 @@ def parse_sitemap(xml: str, sitemap_url: str) -> tuple[list[SitemapEntry], list[
     rows = loader.parse_sitemap(soup)
     entries = [SitemapEntry(row["loc"], parse_date(row.get("lastmod"))) for row in rows]
     return [entry for entry in entries if entry.url], nested
+
+
+def is_whole_xml(xml: str) -> bool:
+    """False for a file that was cut off or damaged: pages may be missing from its list.
+
+    parse_sitemap() forgives such errors, so we still import the pages it does list.
+    """
+    parser = etree.XMLParser(encoding="utf-8", resolve_entities=False, no_network=True)
+    try:
+        etree.fromstring(xml.strip().encode(), parser)
+    except etree.XMLSyntaxError:
+        return False
+    return True
 
 
 def parse_date(text: str | None) -> datetime | None:
@@ -84,9 +99,8 @@ async def read_sitemaps(fetcher: Fetcher, site_url: str, listed: list[str]) -> S
         found, read, tree_complete = await read_one_tree(fetcher, site_url, start)
         entries.extend(found)
         read_any = read_any or read
-        if read:
-            complete = complete and tree_complete
-        elif listed:
+        complete = complete and tree_complete
+        if listed and not read:
             complete = False  # robots.txt listed a sitemap we couldn't read
         if read and not listed:
             break  # the usual places are alternatives: stop at the first that works
@@ -98,8 +112,8 @@ async def read_one_tree(
 ) -> tuple[list[SitemapEntry], bool, bool]:
     """A sitemap and every sitemap nested under it, breadth first.
 
-    Returns (entries, read, complete). complete is False when a nested file couldn't
-    be read or the limits stopped the walk early.
+    Returns (entries, read, complete). complete is False when a file may hold pages we
+    didn't see: it couldn't be read, it was cut off, or the limits stopped the walk early.
     """
     entries: list[SitemapEntry] = []
     read = False
@@ -115,9 +129,12 @@ async def read_one_tree(
         if result.status == "ok" and result.text:
             found, nested = parse_sitemap(result.text, url)
         if not found and not nested:
-            # Not fetched, or not a sitemap (for example an HTML page served for every path).
-            complete = complete and depth == 0
+            # Not a sitemap (for example an HTML page served for every path), or not fetched.
+            # Nothing at the starting place is fine; a file that failed for now is not.
+            nothing_there = result.status == "ok" or result.missing
+            complete = complete and depth == 0 and nothing_there
             continue
+        complete = complete and is_whole_xml(result.text or "")
         read = True
         entries.extend(found)
         if depth + 1 < MAX_DEPTH:
@@ -129,4 +146,4 @@ async def read_one_tree(
             complete = False
     if queue:
         complete = False
-    return entries, read, read and complete
+    return entries, read, complete
