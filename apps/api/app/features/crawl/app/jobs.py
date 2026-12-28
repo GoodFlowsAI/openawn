@@ -55,7 +55,7 @@ def crawl_site_handler(
             raise UnknownAgentError(job.agent_id)  # deleted since; its jobs go with it
         try:
             embedder = make_embedder(site.embedding_model)
-            async with make_client() as client:
+            async with make_client(trusted_hosts) as client:
                 fetcher = Fetcher(client, trusted_hosts)
                 result = await import_site(
                     site, agents, SqlPageRepo(sessions), fetcher, embedder, report
