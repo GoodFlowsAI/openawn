@@ -1,6 +1,6 @@
 import pytest
 
-from app.rag.loaders.site import home_url, normalise_url, same_site, site_key
+from app.rag.loaders.site import clean_link, home_url, normalise_url, same_site, site_key
 
 
 @pytest.mark.parametrize(
@@ -30,3 +30,14 @@ def test_other_hosts_are_other_sites() -> None:
 
 def test_home_url() -> None:
     assert home_url("https://Example.com/admissions/fees?x=1#top") == "https://example.com/"
+
+
+@pytest.mark.parametrize(
+    "link", ["http://[your-site]/x", "http://[bad/", "http://example.com:99999/"]
+)
+def test_a_link_that_is_not_a_valid_address_is_dropped(link: str) -> None:
+    assert clean_link(link, "https://example.com/") is None
+
+
+def test_clean_link_makes_a_full_url() -> None:
+    assert clean_link(" /Fees#top ", "https://Example.com/about") == "https://example.com/Fees"
