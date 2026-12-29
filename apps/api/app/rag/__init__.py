@@ -5,7 +5,8 @@ Planned files, in pipeline order:
                  point); LangChain parses sitemaps there and splits text in chunking
   cleaning/      HTML -> clean Markdown with headings; strips menus, footers and cookie
                  banners (clean_page.py is the entry point)
-  chunking.py    split by heading, about 300 to 500 tokens, small overlap, keep URL and title
+  chunking/      split by heading, about 300 to 500 tokens, small overlap (split.py is the
+                 entry point); the caller stores each chunk with its page URL and title
   embeddings.py  one multilingual model, query and document modes in the same vector space
   retrieval.py   pgvector similarity merged with PostgreSQL full-text search
   rerank.py      local cross-encoder, top 20 chunks down to the best 4 or 5
