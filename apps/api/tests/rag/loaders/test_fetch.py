@@ -116,3 +116,12 @@ async def test_never_more_than_8_requests_at_a_time_and_results_keep_their_order
     assert 2 <= most_at_once <= 8
     assert [result.url for result in results] == urls
     assert all(result.status == "ok" for result in results)
+
+
+async def test_a_redirect_to_a_malformed_address_fails_only_that_page() -> None:
+    with serve({"/old": redirect("http://[your-site]/x"), "/fees": page("Fees")}) as site:
+        async with fixture_fetcher() as fetcher:
+            urls = [f"{site.url}/old", f"{site.url}/fees"]
+            old, fees = await fetcher.fetch_pages(urls, site.url)
+    assert (old.status, old.reason) == ("failed", "redirects to a bad address")
+    assert fees.status == "ok"

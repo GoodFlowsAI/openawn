@@ -9,7 +9,7 @@ from app.features.crawl.usecases.import_site import import_site
 from app.rag.embeddings.fake import FakeEmbedder
 from tests.features.crawl.fakes import Events, FakeAgents, FakePageRepo
 from tests.features.crawl.school_site import content_page, school_site
-from tests.rag.fixture_site import FixtureSite, Response, sitemap, sitemap_index
+from tests.rag.fixture_site import FixtureSite, Response, sitemap, sitemap_index, text
 from tests.rag.loaders.helpers import fixture_fetcher
 
 
@@ -103,7 +103,7 @@ async def test_a_nested_sitemap_that_fails_deletes_nothing() -> None:
 
 
 @pytest.mark.anyio
-async def test_a_page_that_now_fails_loses_its_chunks_and_counts_as_failed() -> None:
+async def test_a_page_that_is_gone_loses_its_chunks_and_counts_as_failed() -> None:
     with school_site(pages=5) as fixture:
         resync = Resync(fixture)
         await resync.run()
@@ -113,3 +113,63 @@ async def test_a_page_that_now_fails_loses_its_chunks_and_counts_as_failed() -> 
     page = resync.pages.pages[resync.url("/page-2")]
     assert (page.status, page.reason, page.chunks) == ("failed", "http 404", ())
     assert progress.pages_failed == 1
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("status", [429, 403, 500, 503])
+async def test_a_page_that_fails_for_now_keeps_its_answers(status: int) -> None:
+    with school_site(pages=5) as fixture:
+        resync = Resync(fixture)
+        await resync.run()
+        before = dict(resync.pages.pages)
+        fixture.routes["/page-2"] = Response(b"busy", status=status)
+        progress = await resync.run()
+
+    assert resync.pages.pages[resync.url("/page-2")] == before[resync.url("/page-2")]
+    assert progress.pages_failed == 1
+
+
+@pytest.mark.anyio
+async def test_a_site_that_is_busy_stays_ready_with_all_its_pages() -> None:
+    with school_site(pages=5) as fixture:
+        resync = Resync(fixture)
+        await resync.run()
+        fixture.routes["/"] = Response(b"<html><body><h1>Back soon</h1></body></html>")
+        for n in range(1, 6):
+            fixture.routes[f"/page-{n}"] = Response(b"busy", status=503)
+        progress = await resync.run()
+
+    assert progress.pages_indexed == 0
+    assert resync.agents.statuses[resync.site.agent_id] == "ready"
+    assert (await resync.pages.count_pages(resync.site.agent_id)).indexed == 5
+
+
+@pytest.mark.anyio
+async def test_a_robots_txt_that_fails_deletes_nothing() -> None:
+    with school_site(pages=10) as fixture:
+        resync = Resync(fixture)
+        fixture.routes["/robots.txt"] = text(f"Sitemap: {resync.url('/all.xml')}\n")
+        fixture.routes["/all.xml"] = sitemap([resync.url(f"/page-{n}") for n in range(1, 11)])
+        resync.list_in_sitemap(["/page-1"])  # an old, shorter sitemap at the usual place
+        await resync.run()
+        assert len(resync.pages.pages) == 11
+
+        fixture.routes["/robots.txt"] = Response(b"busy", status=503)
+        progress = await resync.run()
+
+    assert progress.pages_removed == 0
+    assert len(resync.pages.pages) == 11
+
+
+@pytest.mark.anyio
+async def test_a_sitemap_that_was_cut_off_deletes_nothing() -> None:
+    with school_site(pages=10) as fixture:
+        resync = Resync(fixture)
+        await resync.run()
+        whole = fixture.routes["/sitemap.xml"]
+        half = whole.body[: len(whole.body) // 2]
+        fixture.routes["/sitemap.xml"] = Response(half, content_type=whole.content_type)
+        progress = await resync.run()
+
+    assert progress.pages_removed == 0
+    assert len(resync.pages.pages) == 11

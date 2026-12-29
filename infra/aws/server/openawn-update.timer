@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for a new OpenAwn image every minute
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=60s
+Unit=openawn-update.service
+
+[Install]
+WantedBy=timers.target
