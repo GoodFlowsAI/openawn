@@ -1,11 +1,14 @@
 """The answer engine, one file per step, so each step can be debugged on its own.
 
 Planned files, in pipeline order:
-  loaders.py     LangChain loaders behind our own load(source) -> documents (the only
-                 place LangChain is used, with splitting)
-  cleaning.py    strip menus, footers and cookie banners
-  chunking.py    split by heading, about 300 to 500 tokens, small overlap, keep URL and title
-  embeddings.py  one multilingual model, query and document modes in the same vector space
+  loaders/       find a site's pages and fetch them safely (find_pages.py is the entry
+                 point); LangChain parses sitemaps there and splits text in chunking
+  cleaning/      HTML -> clean Markdown with headings; strips menus, footers and cookie
+                 banners (clean_page.py is the entry point)
+  chunking/      split by heading, about 300 to 500 tokens, small overlap (split.py is the
+                 entry point); the caller stores each chunk with its page URL and title
+  embeddings/    one multilingual model, query and document modes in the same vector space
+                 (voyage.py; fake.py for tests)
   retrieval.py   pgvector similarity merged with PostgreSQL full-text search
   rerank.py      local cross-encoder, top 20 chunks down to the best 4 or 5
   confidence.py  below the threshold, do not answer: hand over to lead capture
