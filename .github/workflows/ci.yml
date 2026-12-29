@@ -1,6 +1,6 @@
 name: CI
 
-# Pull requests run it here; pushes to main run it through deploy.yml, before the deploy.
+# Pull requests run it directly; pushes to main run it from deploy.yml, before the deploy.
 on:
   pull_request:
   workflow_call:
@@ -34,11 +34,14 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest
 
-  # The Google Cloud setup scripts: lint them, then print every command without running any.
+  # The AWS server files: lint the scripts and check that compose.yml is valid.
   infra:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -x --severity=warning infra/gcp/*.sh infra/gcp/steps/*.sh
-      - run: DRY_RUN=1 GITHUB_REPO_ID=1 infra/gcp/setup.sh
-      - run: DRY_RUN=1 infra/gcp/deploy.sh asia-south1-docker.pkg.dev/openawn-prod/openawn/api:test
+      - run: shellcheck --severity=warning infra/aws/server/*.sh
+      - run: touch infra/aws/server/app.env
+      - run: docker compose --file infra/aws/server/compose.yml config --quiet
+        env:
+          DOMAIN: api.example.com
+          IMAGE: ghcr.io/goodflowsai/openawn-api:main
