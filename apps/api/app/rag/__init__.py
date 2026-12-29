@@ -3,7 +3,8 @@
 Planned files, in pipeline order:
   loaders/       find a site's pages and fetch them safely (find_pages.py is the entry
                  point); LangChain parses sitemaps there and splits text in chunking
-  cleaning.py    strip menus, footers and cookie banners
+  cleaning/      HTML -> clean Markdown with headings; strips menus, footers and cookie
+                 banners (clean_page.py is the entry point)
   chunking.py    split by heading, about 300 to 500 tokens, small overlap, keep URL and title
   embeddings.py  one multilingual model, query and document modes in the same vector space
   retrieval.py   pgvector similarity merged with PostgreSQL full-text search
