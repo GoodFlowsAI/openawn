@@ -1,9 +1,9 @@
 name: CI
 
+# Pull requests run it directly; pushes to main run it from deploy.yml, before the deploy.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_call:
 
 jobs:
   api:
