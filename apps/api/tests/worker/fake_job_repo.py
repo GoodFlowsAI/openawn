@@ -4,10 +4,12 @@ It follows the same rules as repo/job_repo.py, which is tested on real Postgres.
 """
 
 import uuid
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime
 from typing import Any
 
 from app.worker.domain.job import Job
+from app.worker.domain.job_status import JobStatus
 
 
 @dataclass
@@ -18,6 +20,8 @@ class FakeJob:
     error: str | None = None
     heartbeats: int = 0
     stale: bool = False  # tests set this to pretend the worker died
+    progress: dict[str, Any] = field(default_factory=dict)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 class FakeJobRepo:
@@ -68,6 +72,23 @@ class FakeJobRepo:
 
     async def find_stale(self, older_than_seconds: int) -> list[Job]:
         return [fake.job for fake in self.jobs.values() if fake.status == "running" and fake.stale]
+
+    async def find(self, job_id: int) -> JobStatus | None:
+        fake = self.jobs.get(job_id)
+        if fake is None:
+            return None
+        return JobStatus(
+            id=fake.job.id,
+            kind=fake.job.kind,
+            agent_id=fake.job.agent_id,
+            status=fake.status,
+            attempts=fake.job.attempts,
+            progress=fake.progress,
+            error=fake.error,
+            created_at=fake.created_at,
+            started_at=None,
+            finished_at=None,
+        )
 
     # Test helpers, not part of JobRepo
 

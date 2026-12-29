@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
 from app.worker.domain.job import Job
+from app.worker.domain.job_status import JobStatus
 
 # Runs one kind of job, for example the crawl. Raising an error means the attempt failed.
 Handler = Callable[[Job], Awaitable[None]]
@@ -37,3 +38,6 @@ class JobRepo(Protocol):
 
     async def find_stale(self, older_than_seconds: int) -> list[Job]:
         """Running jobs whose last heartbeat is older than this."""
+
+    async def find(self, job_id: int) -> JobStatus | None:
+        """The job's status, progress and error, or None if there is no such job."""

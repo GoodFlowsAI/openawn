@@ -1,12 +1,16 @@
 """OpenAwn API entry point.
 
-Each feature in app/features/ has its own router. Register it here with one line,
-for example: app.include_router(agents.router).
+Each feature in app/features/ has its own router. Register it here with one line.
 """
 
 from fastapi import FastAPI
 
+from app.features.agents.app import routes as agents
+from app.worker.app import routes as jobs
+
 app = FastAPI(title="OpenAwn API")
+app.include_router(agents.router)
+app.include_router(jobs.router)
 
 
 @app.get("/health")

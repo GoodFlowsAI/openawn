@@ -13,6 +13,7 @@ from sqlalchemy import Row, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.worker.domain.job import Job
+from app.worker.domain.job_status import JobStatus
 
 
 class SqlJobRepo:
@@ -135,6 +136,21 @@ class SqlJobRepo:
             )
             rows = result.all()
         return [to_job(row) for row in rows]
+
+    async def find(self, job_id: int) -> JobStatus | None:
+        async with self.sessions() as session:
+            result = await session.execute(
+                text("""
+                    SELECT id, kind, agent_id, status, attempts, progress, error,
+                           created_at, started_at, finished_at
+                    FROM jobs WHERE id = :id
+                """),
+                {"id": job_id},
+            )
+            row = result.one_or_none()
+        if row is None:
+            return None
+        return JobStatus(**row._asdict())
 
 
 def to_job(row: Row) -> Job:
