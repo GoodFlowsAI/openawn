@@ -32,3 +32,5 @@ class PageToSave:
     chunks: tuple[ChunkToSave, ...] = ()
     # Same text as the last import: keep the chunks already saved, embed nothing.
     unchanged: bool = False
+    # Couldn't be fetched this time (site busy or down): leave the page we saved before as it is.
+    keep_saved: bool = False

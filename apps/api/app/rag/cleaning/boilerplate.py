@@ -12,7 +12,15 @@ cookie banners are matched by banner names, not by the word "cookie" alone.
 
 import re
 
-from bs4 import BeautifulSoup, Comment, Declaration, Doctype, ProcessingInstruction, Tag
+from bs4 import (
+    BeautifulSoup,
+    Comment,
+    Declaration,
+    Doctype,
+    NavigableString,
+    ProcessingInstruction,
+    Tag,
+)
 
 # Never content, wherever they are.
 NOISE_TAGS = ["script", "style", "noscript", "template", "iframe", "svg", "canvas", "form", "nav"]
@@ -31,10 +39,13 @@ BANNER_NAMES = re.compile(
 )
 # Exact id or class names of menus and page layout built from plain divs.
 PAGE_LAYOUT_NAMES = {
-    "nav", "navbar", "navigation", "menu", "main-menu", "mega-menu", "breadcrumb",
+    "nav", "navbar", "navigation", "main-menu", "mega-menu", "breadcrumb",
     "breadcrumbs", "header", "site-header", "footer", "site-footer", "sidebar",
     "skip-link", "top-bar", "topbar",
 }  # fmt: skip
+# Often the site's menu, but on a restaurant's page it can be the food: only a menu when
+# nearly all of its text is links.
+MAYBE_MENU_NAMES = {"menu"}
 KEEP = {"html", "body", "main", "article"}
 # Markup that is never page text, though BeautifulSoup keeps it as strings: HTML
 # comments (React's <!--$?--> markers, page builders' "Block section" notes),
@@ -50,7 +61,20 @@ def strip_boilerplate(soup: BeautifulSoup) -> BeautifulSoup:
         tag.decompose()
     for tag in soup.find_all(is_boilerplate):
         tag.decompose()
+    remove_skip_links(soup)
     return soup
+
+
+def remove_skip_links(soup: BeautifulSoup) -> None:
+    """Links to a place on the same page, before any other text: "Skip to content" in any
+    language, or the menu of a one-page site. Further down they can be a FAQ's questions."""
+    for text in soup.body.find_all(string=True) if soup.body else []:
+        if type(text) is not NavigableString or not text.strip():
+            continue
+        link = text.find_parent("a")
+        if link is None or not str(link.get("href") or "").startswith("#"):
+            return
+        text.extract()
 
 
 def is_boilerplate(tag: Tag) -> bool:
@@ -66,7 +90,15 @@ def is_boilerplate(tag: Tag) -> bool:
         return False
     if tag.name in PAGE_LAYOUT_TAGS or role in PAGE_LAYOUT_ROLES:
         return True
-    return any(name.lower() in PAGE_LAYOUT_NAMES for name in names)
+    lowered = {name.lower() for name in names}
+    if lowered & MAYBE_MENU_NAMES and is_mostly_links(tag):
+        return True
+    return bool(lowered & PAGE_LAYOUT_NAMES)
+
+
+def is_mostly_links(tag: Tag) -> bool:
+    linked = sum(len(link.get_text(strip=True)) for link in tag.find_all("a"))
+    return linked >= 0.8 * len(tag.get_text(strip=True))
 
 
 def as_list(value: object) -> list[str]:

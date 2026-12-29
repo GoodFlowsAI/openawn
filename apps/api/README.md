@@ -67,7 +67,7 @@ Or from the repo root: `make dev`, `make worker`, `make test`, `make lint`, `mak
 From the repo root, on any machine with Docker:
 
 ```bash
-cp .env.example .env        # set EMBEDDING_API_KEY (Voyage); leave the rest as it is
+cp .env.example .env        # then set EMBEDDING_API_KEY (Voyage) and POSTGRES_PASSWORD
 docker compose up -d --build --wait
 curl http://localhost:8000/health
 ```
@@ -76,6 +76,22 @@ This starts Postgres with pgvector, applies the migrations, then runs the API on
 and the worker. One image (`apps/api/Dockerfile`) serves all three; the token file for
 chunking is inside it, so containers need no download at start. `DB_PORT` and `API_PORT`
 in `.env` change the ports on your machine.
+
+**The password.** Choose `POSTGRES_PASSWORD` before the first start, with letters and digits
+only (`openssl rand -hex 24` makes a good one), and put the same one in `DATABASE_URL`.
+Postgres reads it only when it creates the database, so changing `.env` later has no effect.
+
+**Putting it online.** Both ports answer only on the machine itself. To serve the API to
+the internet, run a web server with HTTPS on the same machine and point it at port 8000.
+With [Caddy](https://caddyserver.com), the whole config is:
+
+```
+api.example.com {
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+Never open the database port to the internet.
 
 Without a Voyage key, set `EMBEDDING_MODEL=fake/1024` to try the import end to end: pages
 are fetched, cleaned and saved, but the vectors mean nothing, so only full-text search

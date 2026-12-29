@@ -3,6 +3,8 @@
 Each feature in app/features/ has its own router. Register it here with one line.
 """
 
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -26,4 +28,5 @@ app.include_router(jobs.router)
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    # APP_VERSION is the commit the running image was built from; the deploy checks it.
+    return {"status": "ok", "version": os.environ.get("APP_VERSION", "dev")}
