@@ -1,0 +1,54 @@
+# The hosted OpenAwn on one AWS server (see infra/aws/README.md).
+# The database is Amazon RDS, so there is no db service here.
+#
+# .env holds DOMAIN and IMAGE (written by install.sh).
+# app.env holds the app's settings and secrets (written by write-env.sh, readable only by root).
+
+x-app: &app
+  image: ${IMAGE:?set IMAGE in .env}
+  env_file: app.env
+  restart: unless-stopped
+
+services:
+  # Creates or updates the tables, then exits. The API and worker wait for it.
+  migrate:
+    <<: *app
+    command: ["alembic", "upgrade", "head"]
+    restart: "no"
+
+  api:
+    <<: *app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  worker:
+    <<: *app
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    stop_grace_period: 60s  # let a running import finish its batch
+
+  # HTTPS in front of the API. Caddy gets and renews the certificate for DOMAIN by itself.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - api
+
+volumes:
+  caddy-data:
