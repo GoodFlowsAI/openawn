@@ -4,7 +4,7 @@ www.example.com and example.com are the same site. A URL is stored with a lower-
 scheme and host, no fragment and no default port, so the same page is never saved twice.
 """
 
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 DEFAULT_PORTS = {"http": 80, "https": 443}
 
@@ -22,6 +22,18 @@ def normalise_url(url: str) -> str:
     netloc = host if port in (None, DEFAULT_PORTS.get(scheme)) else f"{host}:{port}"
     path = parts.path or "/"
     return urlunsplit((scheme, netloc, path, parts.query, ""))
+
+
+def clean_link(link: str, page_url: str = "") -> str | None:
+    """A link found on a site -> its full URL, or None when it isn't a valid address.
+
+    Real sites contain mistakes such as http://[your-site]/x. Skip those: one bad link
+    must never stop an import.
+    """
+    try:
+        return normalise_url(urljoin(page_url, link.strip()))
+    except ValueError:
+        return None
 
 
 def site_key(url: str) -> str:

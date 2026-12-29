@@ -1,7 +1,7 @@
 import pytest
 from langchain_community.document_loaders.sitemap import SitemapLoader
 
-from app.rag.loaders.sitemap import parse_sitemap, read_sitemaps
+from app.rag.loaders.sitemap import is_whole_xml, parse_sitemap, read_sitemaps
 from tests.rag.fixture_site import Response, page, serve, sitemap, sitemap_index, xml
 from tests.rag.loaders.helpers import fixture_fetcher
 
@@ -117,3 +117,26 @@ async def test_a_sitemap_that_points_to_itself_is_read_once() -> None:
         async with fixture_fetcher() as fetcher:
             await read_sitemaps(fetcher, site.url + "/", [])
         assert site.requests.count("/sitemap.xml") == 1
+
+
+@pytest.mark.anyio
+async def test_a_usual_place_that_fails_for_now_makes_the_result_incomplete() -> None:
+    with serve({"/sitemap.xml": Response(b"busy", status=503)}) as site:
+        site.routes["/sitemap_index.xml"] = sitemap([f"{site.url}/fees"])
+        async with fixture_fetcher() as fetcher:
+            sitemaps = await read_sitemaps(fetcher, site.url, [])
+    assert sitemaps.read
+    assert not sitemaps.complete
+
+
+@pytest.mark.parametrize(
+    ("xml", "whole"),
+    [
+        ('<?xml version="1.0" encoding="UTF-16"?>\n<urlset><url/></urlset>', True),
+        ("\ufeff\n<urlset></urlset>\n", True),
+        ("<urlset><url><loc>https://example.com/fees</loc>", False),
+        ("", False),
+    ],
+)
+def test_a_cut_off_file_is_noticed(xml: str, whole: bool) -> None:
+    assert is_whole_xml(xml) is whole
