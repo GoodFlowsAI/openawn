@@ -24,3 +24,9 @@ class AgentRepo(Protocol):
 
     async def set_status(self, agent_id: uuid.UUID, status: str) -> None:
         """importing, ready or failed."""
+
+    async def set_name_if_empty(self, agent_id: uuid.UUID, name: str) -> None:
+        """Give the agent a name unless it has one (an owner's own name is kept)."""
+
+    async def finish_sync(self, agent_id: uuid.UUID, status: str) -> None:
+        """Set ready or failed at the end of an import; ready also records last_synced_at."""

@@ -73,6 +73,10 @@ class FakeJobRepo:
     async def find_stale(self, older_than_seconds: int) -> list[Job]:
         return [fake.job for fake in self.jobs.values() if fake.status == "running" and fake.stale]
 
+    async def save_progress(self, job_id: int, progress: dict[str, Any]) -> None:
+        if self.jobs[job_id].status == "running":
+            self.jobs[job_id].progress = dict(progress)
+
     async def find(self, job_id: int) -> JobStatus | None:
         fake = self.jobs.get(job_id)
         if fake is None:

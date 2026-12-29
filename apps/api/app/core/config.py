@@ -1,7 +1,7 @@
 """Settings, read from environment variables (see .env.example)."""
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # Matches the db service in docker-compose.yml.
 LOCAL_DATABASE_URL = "postgresql://openawn:openawn@localhost:5432/openawn"
@@ -14,6 +14,8 @@ DEFAULT_EMBEDDING_MODEL = "voyage-4/1024"
 class Settings:
     database_url: str  # always in SQLAlchemy form: postgresql+psycopg://...
     embedding_model: str  # for example "voyage-4/1024"
+    # repr=False: printing or logging the settings never shows the key.
+    embedding_api_key: str = field(default="", repr=False)
 
 
 def get_settings() -> Settings:
@@ -21,6 +23,7 @@ def get_settings() -> Settings:
     return Settings(
         database_url=sqlalchemy_url(database_url),
         embedding_model=os.environ.get("EMBEDDING_MODEL") or DEFAULT_EMBEDDING_MODEL,
+        embedding_api_key=os.environ.get("EMBEDDING_API_KEY", ""),
     )
 
 

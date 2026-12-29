@@ -27,3 +27,10 @@ def test_embedding_model_defaults_to_voyage_4(monkeypatch: pytest.MonkeyPatch) -
 def test_embedding_model_can_be_changed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("EMBEDDING_MODEL", "voyage-4-lite/1024")
     assert get_settings().embedding_model == "voyage-4-lite/1024"
+
+
+def test_the_embedding_key_is_read_but_never_printed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("EMBEDDING_API_KEY", "pa-not-a-real-key")
+    settings = get_settings()
+    assert settings.embedding_api_key == "pa-not-a-real-key"
+    assert "pa-not-a-real-key" not in repr(settings)

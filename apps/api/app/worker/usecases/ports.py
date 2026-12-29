@@ -39,5 +39,8 @@ class JobRepo(Protocol):
     async def find_stale(self, older_than_seconds: int) -> list[Job]:
         """Running jobs whose last heartbeat is older than this."""
 
+    async def save_progress(self, job_id: int, progress: dict[str, Any]) -> None:
+        """Replace a running job's progress. Ignored once the job is no longer running."""
+
     async def find(self, job_id: int) -> JobStatus | None:
         """The job's status, progress and error, or None if there is no such job."""

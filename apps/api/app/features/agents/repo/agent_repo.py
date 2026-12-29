@@ -5,10 +5,10 @@ Each method is one short transaction.
 
 import uuid
 
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.features.agents.domain.agent import Agent
+from app.features.agents.domain.agent import READY, Agent
 from app.features.agents.repo.tables import AgentRow
 
 
@@ -36,6 +36,21 @@ class SqlAgentRepo:
             await session.execute(
                 update(AgentRow).where(AgentRow.id == agent_id).values(status=status)
             )
+
+    async def set_name_if_empty(self, agent_id: uuid.UUID, name: str) -> None:
+        async with self.sessions.begin() as session:
+            await session.execute(
+                update(AgentRow)
+                .where(AgentRow.id == agent_id, AgentRow.name.is_(None))
+                .values(name=name)
+            )
+
+    async def finish_sync(self, agent_id: uuid.UUID, status: str) -> None:
+        values: dict = {"status": status}
+        if status == READY:
+            values["last_synced_at"] = func.now()
+        async with self.sessions.begin() as session:
+            await session.execute(update(AgentRow).where(AgentRow.id == agent_id).values(**values))
 
 
 def to_agent(row: AgentRow) -> Agent:

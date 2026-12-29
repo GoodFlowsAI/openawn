@@ -137,6 +137,16 @@ class SqlJobRepo:
             rows = result.all()
         return [to_job(row) for row in rows]
 
+    async def save_progress(self, job_id: int, progress: dict[str, Any]) -> None:
+        async with self.sessions.begin() as session:
+            await session.execute(
+                text("""
+                    UPDATE jobs SET progress = CAST(:progress AS jsonb)
+                    WHERE id = :id AND status = 'running'
+                """),
+                {"id": job_id, "progress": json.dumps(progress)},
+            )
+
     async def find(self, job_id: int) -> JobStatus | None:
         async with self.sessions() as session:
             result = await session.execute(
