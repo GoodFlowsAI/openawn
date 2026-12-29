@@ -1,8 +1,8 @@
 """The answer engine, one file per step, so each step can be debugged on its own.
 
 Planned files, in pipeline order:
-  loaders.py     LangChain loaders behind our own load(source) -> documents (the only
-                 place LangChain is used, with splitting)
+  loaders/       find a site's pages and fetch them safely (find_pages.py is the entry
+                 point); LangChain parses sitemaps there and splits text in chunking
   cleaning.py    strip menus, footers and cookie banners
   chunking.py    split by heading, about 300 to 500 tokens, small overlap, keep URL and title
   embeddings.py  one multilingual model, query and document modes in the same vector space
