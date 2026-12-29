@@ -1,0 +1,4 @@
+# HTTPS for the API. DOMAIN comes from compose.yml (for example api.goodflows.ai).
+{$DOMAIN} {
+	reverse_proxy api:8000
+}

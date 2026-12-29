@@ -10,6 +10,7 @@ dependencies = [
     "anthropic>=2.25.0",
     "beautifulsoup4>=4.15.0",
     "fastapi>=0.115",
+    "httpcore2>=2.18.1",
     "httpx2>=2.18.2",
     "langchain-community>=0.4.2",
     "langchain-text-splitters>=1.2.0",

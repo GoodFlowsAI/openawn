@@ -51,7 +51,7 @@ class Report:
 async def bench(url: str, model: str, trusted_hosts: frozenset[str] = frozenset()) -> Report:
     report = Report()
     embedder = embedder_for(model, os.environ.get("EMBEDDING_API_KEY", ""))
-    async with make_client() as client:
+    async with make_client(trusted_hosts) as client:
         fetcher = Fetcher(client, trusted_hosts)
         with report.stage("find pages"):
             found = await find_pages(fetcher, url)

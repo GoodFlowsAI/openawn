@@ -1,18 +1,18 @@
 """Fetch URLs safely: one at a time or many at once (8 at a time by default).
 
-Every redirect hop is checked again (url_safety.py), so a public page can't send us to a
-private address. One bad page never stops a crawl: each URL gets its own FetchResult,
-"ok", "skipped" (not something we import) or "failed" (with the reason shown to the owner).
+Every redirect hop is checked again (url_safety.py), and so is the address we connect to
+(checked_connect.py), so a public page can't send us to a private address. One bad page
+never stops a crawl: each URL gets its own FetchResult, "ok", "skipped" (not something we
+import) or "failed" (with the reason shown to the owner).
 """
 
 import asyncio
 from dataclasses import dataclass
-from urllib.parse import urljoin
 
 import httpx2
 from bs4 import UnicodeDammit
 
-from app.rag.loaders.site import normalise_url, same_site
+from app.rag.loaders.site import clean_link, same_site
 from app.rag.loaders.url_safety import UrlRefusedError, check_url_is_public
 
 TIMEOUT_SECONDS = 15.0
@@ -32,6 +32,13 @@ class FetchResult:
     http_status: int | None = None
     content_type: str | None = None
     text: str | None = None  # the decoded body, when status is "ok"
+
+    @property
+    def missing(self) -> bool:
+        """The site answered that it has no such file. A timeout, a 429 ("too many requests")
+        or a 503 tells us nothing: the file may be there next time."""
+        status = self.http_status or 0
+        return 400 <= status < 500 and status != 429
 
 
 class Fetcher:
@@ -74,6 +81,8 @@ class Fetcher:
                     return await self.follow_redirects(url, site_url, accept)
             except (TimeoutError, httpx2.TimeoutException):
                 return FetchResult(url, url, "failed", "timeout")
+            except UrlRefusedError as error:
+                return FetchResult(url, url, "failed", f"refused: {error}")
             except httpx2.HTTPError as error:
                 reason = f"could not connect ({type(error).__name__})"
                 return FetchResult(url, url, "failed", reason)
@@ -93,7 +102,10 @@ class Fetcher:
             async with self.client.stream("GET", current) as response:
                 location = response.headers.get("location")
                 if response.status_code in REDIRECT_STATUSES and location:
-                    current = normalise_url(urljoin(current, location))
+                    target = clean_link(location, current)
+                    if target is None:
+                        return FetchResult(url, current, "failed", "redirects to a bad address")
+                    current = target
                     continue
                 return await self.read_response(url, current, response, accept)
         return FetchResult(url, current, "failed", "too many redirects")

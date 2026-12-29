@@ -1,0 +1,12 @@
+[Unit]
+Description=Deploy a newer OpenAwn image, if GitHub has published one
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/openawn
+# /snap/bin holds the AWS CLI
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/snap/bin
+ExecStart=/opt/openawn/update.sh
