@@ -19,6 +19,7 @@ class ImportProgress:
     pages_skipped: int = 0
     pages_failed: int = 0
     urls_skipped: int = 0  # found but not fetched: not web pages, or blocked by robots.txt
+    pages_removed: int = 0  # saved before, no longer in the sitemap (re-sync)
     home_page_done: bool = False  # the screen can offer "Start chatting" from here on
 
     def count(self, page: PageToSave) -> None:

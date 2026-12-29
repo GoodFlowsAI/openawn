@@ -10,3 +10,7 @@ class AgentSite:
     site_url: str
     page_limit: int
     embedding_model: str  # for example "voyage-4/1024"
+
+
+class UnknownAgentError(LookupError):
+    pass

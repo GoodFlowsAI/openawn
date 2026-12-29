@@ -12,6 +12,7 @@ from datetime import datetime
 
 from bs4 import BeautifulSoup
 from langchain_community.document_loaders.sitemap import SitemapLoader
+from lxml import etree
 
 from app.rag.loaders.fetch import Fetcher
 from app.rag.loaders.site import home_url
@@ -34,6 +35,10 @@ class SitemapEntry:
 class Sitemaps:
     entries: list[SitemapEntry]
     read: bool  # True when at least one sitemap file was fetched and parsed
+    # True when every sitemap file was read whole: none failed, none cut off, none left out
+    # by the limits.
+    # Only then may a re-sync delete pages that are no longer listed.
+    complete: bool = False
 
 
 def parse_sitemap(xml: str, sitemap_url: str) -> tuple[list[SitemapEntry], list[str]]:
@@ -52,6 +57,19 @@ def parse_sitemap(xml: str, sitemap_url: str) -> tuple[list[SitemapEntry], list[
     rows = loader.parse_sitemap(soup)
     entries = [SitemapEntry(row["loc"], parse_date(row.get("lastmod"))) for row in rows]
     return [entry for entry in entries if entry.url], nested
+
+
+def is_whole_xml(xml: str) -> bool:
+    """False for a file that was cut off or damaged: pages may be missing from its list.
+
+    parse_sitemap() forgives such errors, so we still import the pages it does list.
+    """
+    parser = etree.XMLParser(encoding="utf-8", resolve_entities=False, no_network=True)
+    try:
+        etree.fromstring(xml.strip().encode(), parser)
+    except etree.XMLSyntaxError:
+        return False
+    return True
 
 
 def parse_date(text: str | None) -> datetime | None:
@@ -76,21 +94,30 @@ async def read_sitemaps(fetcher: Fetcher, site_url: str, listed: list[str]) -> S
 
     entries: list[SitemapEntry] = []
     read_any = False
+    complete = True
     for start in starts:
-        found, read = await read_one_tree(fetcher, site_url, start)
+        found, read, tree_complete = await read_one_tree(fetcher, site_url, start)
         entries.extend(found)
         read_any = read_any or read
+        complete = complete and tree_complete
+        if listed and not read:
+            complete = False  # robots.txt listed a sitemap we couldn't read
         if read and not listed:
             break  # the usual places are alternatives: stop at the first that works
-    return Sitemaps(entries, read_any)
+    return Sitemaps(entries, read_any, read_any and complete)
 
 
 async def read_one_tree(
     fetcher: Fetcher, site_url: str, start: str
-) -> tuple[list[SitemapEntry], bool]:
-    """A sitemap and every sitemap nested under it, breadth first."""
+) -> tuple[list[SitemapEntry], bool, bool]:
+    """A sitemap and every sitemap nested under it, breadth first.
+
+    Returns (entries, read, complete). complete is False when a file may hold pages we
+    didn't see: it couldn't be read, it was cut off, or the limits stopped the walk early.
+    """
     entries: list[SitemapEntry] = []
     read = False
+    complete = True
     queue = deque([(start, 0)])
     seen = {start}
     files = 0
@@ -98,11 +125,16 @@ async def read_one_tree(
         url, depth = queue.popleft()
         files += 1
         result = await fetcher.fetch(url, site_url)
-        if result.status != "ok" or not result.text:
-            continue
-        found, nested = parse_sitemap(result.text, url)
+        found, nested = ([], [])
+        if result.status == "ok" and result.text:
+            found, nested = parse_sitemap(result.text, url)
         if not found and not nested:
-            continue  # not a sitemap, for example an HTML page served for every path
+            # Not a sitemap (for example an HTML page served for every path), or not fetched.
+            # Nothing at the starting place is fine; a file that failed for now is not.
+            nothing_there = result.status == "ok" or result.missing
+            complete = complete and depth == 0 and nothing_there
+            continue
+        complete = complete and is_whole_xml(result.text or "")
         read = True
         entries.extend(found)
         if depth + 1 < MAX_DEPTH:
@@ -110,4 +142,8 @@ async def read_one_tree(
                 if child not in seen:
                     seen.add(child)
                     queue.append((child, depth + 1))
-    return entries, read
+        elif nested:
+            complete = False
+    if queue:
+        complete = False
+    return entries, read, complete

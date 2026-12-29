@@ -1,8 +1,8 @@
 import pytest
 from langchain_community.document_loaders.sitemap import SitemapLoader
 
-from app.rag.loaders.sitemap import parse_sitemap, read_sitemaps
-from tests.rag.fixture_site import page, serve, sitemap, sitemap_index, xml
+from app.rag.loaders.sitemap import is_whole_xml, parse_sitemap, read_sitemaps
+from tests.rag.fixture_site import Response, page, serve, sitemap, sitemap_index, xml
 from tests.rag.loaders.helpers import fixture_fetcher
 
 URLSET = """<?xml version="1.0" encoding="UTF-8"?>
@@ -50,6 +50,7 @@ async def test_follows_the_sitemaps_robots_txt_lists_and_nested_indexes() -> Non
         async with fixture_fetcher() as fetcher:
             result = await read_sitemaps(fetcher, site.url + "/", [f"{site.url}/maps/main.xml"])
     assert result.read
+    assert result.complete
     assert [entry.url for entry in result.entries] == [f"{site.url}/fees", f"{site.url}/about"]
 
 
@@ -61,6 +62,33 @@ async def test_tries_sitemap_xml_then_sitemap_index_xml() -> None:
             result = await read_sitemaps(fetcher, site.url + "/", [])
         assert site.requests == ["/sitemap.xml", "/sitemap_index.xml"]
     assert [entry.url for entry in result.entries] == [f"{site.url}/fees"]
+    assert result.complete  # a missing sitemap.xml doesn't count: it's an alternative
+
+
+@pytest.mark.anyio
+async def test_a_nested_sitemap_that_fails_makes_the_result_incomplete() -> None:
+    with serve({}) as site:
+        site.routes["/sitemap.xml"] = sitemap_index(
+            [f"{site.url}/pages.xml", f"{site.url}/posts.xml"]
+        )
+        site.routes["/pages.xml"] = sitemap([f"{site.url}/fees"])
+        site.routes["/posts.xml"] = Response(b"busy", status=503)
+        async with fixture_fetcher() as fetcher:
+            result = await read_sitemaps(fetcher, site.url + "/", [])
+    assert result.read
+    assert not result.complete
+    assert [entry.url for entry in result.entries] == [f"{site.url}/fees"]
+
+
+@pytest.mark.anyio
+async def test_a_listed_sitemap_that_fails_makes_the_result_incomplete() -> None:
+    with serve({}) as site:
+        site.routes["/a.xml"] = sitemap([f"{site.url}/fees"])
+        async with fixture_fetcher() as fetcher:
+            listed = [f"{site.url}/a.xml", f"{site.url}/missing.xml"]
+            result = await read_sitemaps(fetcher, site.url + "/", listed)
+    assert result.read
+    assert not result.complete
 
 
 @pytest.mark.anyio
@@ -78,6 +106,7 @@ async def test_an_html_page_at_sitemap_xml_is_not_a_sitemap() -> None:
         async with fixture_fetcher() as fetcher:
             result = await read_sitemaps(fetcher, site.url + "/", [])
     assert not result.read
+    assert not result.complete
     assert result.entries == []
 
 
@@ -88,3 +117,26 @@ async def test_a_sitemap_that_points_to_itself_is_read_once() -> None:
         async with fixture_fetcher() as fetcher:
             await read_sitemaps(fetcher, site.url + "/", [])
         assert site.requests.count("/sitemap.xml") == 1
+
+
+@pytest.mark.anyio
+async def test_a_usual_place_that_fails_for_now_makes_the_result_incomplete() -> None:
+    with serve({"/sitemap.xml": Response(b"busy", status=503)}) as site:
+        site.routes["/sitemap_index.xml"] = sitemap([f"{site.url}/fees"])
+        async with fixture_fetcher() as fetcher:
+            sitemaps = await read_sitemaps(fetcher, site.url, [])
+    assert sitemaps.read
+    assert not sitemaps.complete
+
+
+@pytest.mark.parametrize(
+    ("xml", "whole"),
+    [
+        ('<?xml version="1.0" encoding="UTF-16"?>\n<urlset><url/></urlset>', True),
+        ("\ufeff\n<urlset></urlset>\n", True),
+        ("<urlset><url><loc>https://example.com/fees</loc>", False),
+        ("", False),
+    ],
+)
+def test_a_cut_off_file_is_noticed(xml: str, whole: bool) -> None:
+    assert is_whole_xml(xml) is whole

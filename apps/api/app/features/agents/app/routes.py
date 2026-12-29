@@ -13,12 +13,20 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.config import Settings
 from app.features.agents.app.dependencies import agent_repo, settings, url_check
-from app.features.agents.app.schemas import AgentResponse, CreateAgentRequest, CreateAgentResponse
+from app.features.agents.app.schemas import (
+    AgentResponse,
+    CreateAgentRequest,
+    CreateAgentResponse,
+    PageCounts,
+)
 from app.features.agents.domain.agent import AgentNotFoundError
 from app.features.agents.domain.site_url import InvalidSiteUrl
 from app.features.agents.usecases.create_agent import ImportNotQueuedError, create_agent
 from app.features.agents.usecases.get_agent import get_agent
 from app.features.agents.usecases.ports import AgentRepo, CheckUrl
+from app.features.crawl.app.dependencies import page_repo
+from app.features.crawl.usecases.count_pages import count_pages
+from app.features.crawl.usecases.ports import PageRepo
 from app.worker.app.dependencies import job_repo
 from app.worker.usecases.ports import JobRepo
 
@@ -49,10 +57,14 @@ async def create(
 
 @router.get("/{agent_id}", response_model=AgentResponse)
 async def read(
-    agent_id: uuid.UUID, agents: Annotated[AgentRepo, Depends(agent_repo)]
+    agent_id: uuid.UUID,
+    agents: Annotated[AgentRepo, Depends(agent_repo)],
+    pages: Annotated[PageRepo, Depends(page_repo)],
 ) -> AgentResponse:
+    """The agent, with its page counts (through the crawl feature's count_pages)."""
     try:
         agent = await get_agent(agents, agent_id)
     except AgentNotFoundError:
         raise HTTPException(status_code=404, detail="Agent not found") from None
-    return AgentResponse(**asdict(agent))
+    counts = await count_pages(pages, agent_id)
+    return AgentResponse(**asdict(agent), pages=PageCounts(**asdict(counts)))

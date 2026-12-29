@@ -24,6 +24,7 @@ async def test_reads_the_sitemap_robots_txt_lists() -> None:
     assert found.home.status == "ok"
     assert found.page_urls == [home, f"{site.url}/fees", f"{site.url}/about/team"]
     assert found.sitemap_read
+    assert found.sitemap_complete
     assert found.lastmod[f"{site.url}/about/team"].month == 12
 
 
@@ -48,6 +49,7 @@ async def test_no_sitemap_uses_the_links_on_the_home_page() -> None:
             found = await find_pages(fetcher, site.url)
     assert found.page_urls == [f"{site.url}/", f"{site.url}/fees", f"{site.url}/about"]
     assert not found.sitemap_read
+    assert not found.sitemap_complete
 
 
 async def test_pages_blocked_by_robots_txt_are_listed_as_skipped() -> None:
