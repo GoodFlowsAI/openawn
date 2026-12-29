@@ -1,6 +1,10 @@
 name: Deploy
 
-# Every push to main: run CI, then deploy to Google Cloud with infra/gcp/deploy.sh.
+# Every merge to main: run CI, build the API image for the server (arm64), publish it to
+# GitHub's image store, then wait until the server runs this commit. The server pulls new
+# images by itself (infra/aws/server/update.sh), so GitHub holds no AWS key.
+# Needs apps/api/Dockerfile on main.
+
 on:
   push:
     branches: [main]
@@ -9,44 +13,68 @@ on:
 permissions:
   contents: read
 
-# One deploy at a time, in order, so two migrations never run together.
+# One deploy at a time; a newer push waits instead of cancelling a deploy halfway.
 concurrency:
   group: deploy-production
   cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/goodflowsai/openawn-api
 
 jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
-  deploy:
+  publish:
     needs: ci
-    # Skipped until infra/gcp/setup.sh has run and its four repository variables are saved.
-    if: vars.GCP_PROJECT_ID != ''
-    runs-on: ubuntu-latest
-    environment: production
+    runs-on: ubuntu-24.04-arm  # the server is arm64 (t4g), so build natively
     permissions:
       contents: read
-      id-token: write # sign in to Google Cloud with a short-lived token, no key file
-    env:
-      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
-      REGION: ${{ vars.GCP_REGION }}
-      IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/openawn/api:${{ github.sha }}
+      packages: write
     steps:
       - uses: actions/checkout@v4
-
-      # Google only accepts this for pushes to main of this repository (infra/gcp/steps/5-github-signin.sh).
-      - uses: google-github-actions/auth@v2
+      - uses: docker/login-action@v3
         with:
-          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
-          service_account: ${{ vars.GCP_DEPLOY_SA }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Tags: main (what the server follows) and sha-<commit> (for rollbacks).
+      # The labels include org.opencontainers.image.revision, which the server reports as APP_VERSION.
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=main
+            type=sha,format=long
+      - uses: docker/build-push-action@v6
+        with:
+          context: apps/api
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 
-      - uses: google-github-actions/setup-gcloud@v2
-
-      - name: Build and push the image (tagged with the commit)
+  # Skipped until the OPENAWN_URL repository variable is set (infra/aws/README.md, step 9).
+  verify:
+    needs: publish
+    if: vars.OPENAWN_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Wait until /health reports this commit
+        env:
+          URL: ${{ vars.OPENAWN_URL }}
+          SHA: ${{ github.sha }}
         run: |
-          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
-          docker build --tag "$IMAGE" apps/api
-          docker push "$IMAGE"
-
-      - name: Migrate, then deploy the API and the worker
-        run: infra/gcp/deploy.sh "$IMAGE"
+          for attempt in $(seq 1 40); do
+            version=$(curl --fail --silent --show-error "$URL/health" | jq -r .version) || version=""
+            if [ "$version" = "$SHA" ]; then
+              echo "Live: $SHA"
+              exit 0
+            fi
+            echo "Attempt $attempt: the server runs '${version}', waiting for $SHA"
+            sleep 15
+          done
+          echo "The server did not start $SHA within 10 minutes. See: sudo journalctl -u openawn-update" >&2
+          exit 1
