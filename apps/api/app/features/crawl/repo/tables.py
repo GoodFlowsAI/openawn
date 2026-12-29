@@ -15,7 +15,7 @@ from app.core.model_base import Base
 EMBEDDING_DIMENSIONS = 1024
 
 
-class Page(Base):
+class PageRow(Base):
     """One page of the agent's website."""
 
     __tablename__ = "pages"
@@ -37,7 +37,7 @@ class Page(Base):
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 
 
-class Chunk(Base):
+class ChunkRow(Base):
     """One searchable piece of a page.
 
     Postgres also keeps a `search_text` column (tsvector) for full-text search,

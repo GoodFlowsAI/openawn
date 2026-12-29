@@ -12,7 +12,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.core.model_base import Base
 
 
-class Agent(Base):
+class AgentRow(Base):
     __tablename__ = "agents"
 
     id: Mapped[uuid.UUID] = mapped_column(

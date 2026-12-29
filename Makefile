@@ -1,8 +1,12 @@
-.PHONY: dev db migrate stop test lint eval
+.PHONY: dev worker db migrate stop test lint eval
 
 # Start the database, apply migrations, then the API with live reload
 dev: migrate
 	cd apps/api && uv run uvicorn app.main:app --reload
+
+# Start the background worker: runs jobs from the jobs table (Ctrl+C to stop)
+worker: migrate
+	cd apps/api && uv run python -m app.worker
 
 # Start the local Postgres (with pgvector) and wait until it is ready
 db:

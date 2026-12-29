@@ -4,22 +4,22 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.model_base import Base
-from app.features.agents.repo.tables import Agent
-from app.features.crawl.repo.tables import EMBEDDING_DIMENSIONS, Chunk, Page
-from app.worker.tables import Job
+from app.features.agents.repo.tables import AgentRow
+from app.features.crawl.repo.tables import EMBEDDING_DIMENSIONS, ChunkRow, PageRow
+from app.worker.repo.tables import JobRow
 
 
-def make_agent(db: Session, site_url: str = "https://example.com") -> Agent:
-    agent = Agent(site_url=site_url, embedding_model="test-model/1024")
+def make_agent(db: Session, site_url: str = "https://example.com") -> AgentRow:
+    agent = AgentRow(site_url=site_url, embedding_model="test-model/1024")
     db.add(agent)
     db.flush()
     return agent
 
 
 def make_page(
-    db: Session, agent: Agent, url: str = "https://example.com/", status: str = "indexed"
-) -> Page:
-    page = Page(agent_id=agent.id, url=url, title="Example page", status=status)
+    db: Session, agent: AgentRow, url: str = "https://example.com/", status: str = "indexed"
+) -> PageRow:
+    page = PageRow(agent_id=agent.id, url=url, title="Example page", status=status)
     db.add(page)
     db.flush()
     return page
@@ -27,12 +27,12 @@ def make_page(
 
 def make_chunk(
     db: Session,
-    page: Page,
+    page: PageRow,
     content: str = "Some text from the page.",
     heading: str | None = None,
     embedding: list[float] | None = None,
-) -> Chunk:
-    chunk = Chunk(
+) -> ChunkRow:
+    chunk = ChunkRow(
         agent_id=page.agent_id,
         page_id=page.id,
         position=0,
@@ -48,8 +48,10 @@ def make_chunk(
     return chunk
 
 
-def make_job(db: Session, agent: Agent, kind: str = "crawl_site", status: str = "queued") -> Job:
-    job = Job(kind=kind, agent_id=agent.id, status=status)
+def make_job(
+    db: Session, agent: AgentRow, kind: str = "crawl_site", status: str = "queued"
+) -> JobRow:
+    job = JobRow(kind=kind, agent_id=agent.id, status=status)
     db.add(job)
     db.flush()
     return job
