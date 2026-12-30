@@ -1,0 +1,26 @@
+{
+  "name": "@openawn/widget",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "The OpenAwn chat widget: one script tag, Shadow DOM, under 30 KB.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --minify --format=iife --target=es2019 --outfile=dist/widget.js",
+    "dev": "esbuild src/main.ts --bundle --format=iife --target=es2019 --outfile=dist/widget.js --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "size": "node scripts/check-size.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
