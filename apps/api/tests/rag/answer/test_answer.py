@@ -27,11 +27,30 @@ async def test_not_sure_reply_gives_only_not_sure() -> None:
     assert await events("Parking?", [passage(1)], FakeModel("NOT_SURE")) == [NotSure()]
 
 
-async def test_no_passages_is_not_sure_without_calling_the_model() -> None:
-    model = FakeModel("Should not be asked")
+async def test_with_no_passages_an_answer_is_never_shown() -> None:
+    model = FakeModel("Fees are 500 rupees.")  # facts from nowhere: must not reach the visitor
 
     assert await events("Fees?", [], model) == [NotSure()]
-    assert model.calls == []
+    assert len(model.calls) == 1  # asked, in case it was a greeting
+
+
+async def test_a_greeting_gets_a_short_reply_and_no_sources() -> None:
+    got = await events("Hi", [passage(1)], FakeModel("GREETING\nHi! What would you like to know?"))
+
+    assert (
+        "".join(e.text for e in got if isinstance(e, Token)) == "Hi! What would you like to know?"
+    )
+    assert got[-1] == Sources(())
+
+
+async def test_a_greeting_is_answered_even_when_search_finds_nothing() -> None:
+    got = await events("നമസ്കാരം", [], FakeModel("GREETING\nനമസ്കാരം! എന്താണ് അറിയേണ്ടത്?"))
+
+    assert got == [Token("നമസ്കാരം! എന്താണ് അറിയേണ്ടത്?"), Sources(())]
+
+
+def test_the_rules_say_how_to_greet() -> None:
+    assert "7. If the visitor only greets you" in SYSTEM and "GREETING on the first line" in SYSTEM
 
 
 async def test_reads_at_most_eight_passages() -> None:

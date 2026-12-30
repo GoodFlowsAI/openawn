@@ -19,7 +19,7 @@ class Source:
 
 @dataclass(frozen=True)
 class Sources:
-    sources: tuple[Source, ...]  # the pages the answer cites, at least one
+    sources: tuple[Source, ...]  # the pages the answer cites; none for a greeting
 
 
 @dataclass(frozen=True)
