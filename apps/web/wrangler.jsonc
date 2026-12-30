@@ -1,0 +1,11 @@
+// The web app on Cloudflare Workers, at openawn.goodflows.ai.
+// Cloudflare builds and deploys it on every merge to main (see README, "Deploy").
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "openawn-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "routes": [{ "pattern": "openawn.goodflows.ai", "custom_domain": true }]
+}

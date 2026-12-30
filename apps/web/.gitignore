@@ -2,3 +2,6 @@
 next-env.d.ts
 public/widget.js
 *.tsbuildinfo
+.open-next/
+.wrangler/
+.dev.vars
