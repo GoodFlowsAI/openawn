@@ -2,7 +2,9 @@
 # the migrations, then runs the API (http://localhost:8000) and the background worker.
 # For development with live reload, run only the database (`make db`) and use `make dev`.
 #
-# Settings come from .env (see .env.example): EMBEDDING_MODEL and EMBEDDING_API_KEY.
+# Settings come from .env (see .env.example): EMBEDDING_MODEL and EMBEDDING_API_KEY for
+# search, LLM_MODEL and LLM_API_KEY for answers. To try it with no keys at all, set
+# EMBEDDING_MODEL=fake/1024 and LLM_MODEL=fake.
 # DB_PORT and API_PORT change the ports on your machine.
 #
 # Both ports answer only on this machine (127.0.0.1). Docker opens published ports past
@@ -16,6 +18,8 @@ x-api-image: &api-image
     DATABASE_URL: postgresql://${POSTGRES_USER:-openawn}:${POSTGRES_PASSWORD:-openawn}@db:5432/${POSTGRES_DB:-openawn}
     EMBEDDING_MODEL: ${EMBEDDING_MODEL:-voyage-4/1024}
     EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+    LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
+    LLM_API_KEY: ${LLM_API_KEY:-}
 
 services:
   db:
