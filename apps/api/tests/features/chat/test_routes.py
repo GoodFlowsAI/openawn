@@ -106,7 +106,19 @@ async def test_widget_settings(client: httpx2.AsyncClient) -> None:
         "site_host": "greenvalley.edu",
         "greeting": "Hi! Ask me anything about Green Valley School.",
         "color": "#C8F051",
+        "position": "right",
+        "starter_questions": [],
     }
+
+
+async def test_the_widget_reports_the_page_it_loaded_on(client: httpx2.AsyncClient) -> None:
+    agents = FakeChatAgents()
+    app.dependency_overrides[chat_agents] = lambda: agents
+    headers = {"origin": "https://www.greenvalley.edu"}
+    await client.get(f"/agents/{AGENT.id}/widget", headers=headers)
+    await client.get(f"/agents/{AGENT.id}/widget")  # no page named: nothing to note
+
+    assert agents.seen == [(AGENT.id, "www.greenvalley.edu")]
 
 
 async def test_any_website_may_call_the_chat(client: httpx2.AsyncClient) -> None:

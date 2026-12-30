@@ -4,11 +4,14 @@ Each method is one short transaction.
 """
 
 import uuid
+from dataclasses import asdict
+from datetime import datetime
 
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.features.agents.domain.agent import READY, Agent
+from app.features.agents.domain.agent_settings import SettingsChange
 from app.features.agents.repo.tables import AgentRow
 
 
@@ -74,6 +77,26 @@ class SqlAgentRepo:
             )
             return [to_agent(row) for row in rows.scalars()]
 
+    async def update_settings(self, agent_id: uuid.UUID, change: SettingsChange) -> None:
+        values = {key: value for key, value in asdict(change).items() if value is not None}
+        if "starter_questions" in values:
+            values["starter_questions"] = list(values["starter_questions"])
+        if values:
+            async with self.sessions.begin() as session:
+                await session.execute(
+                    update(AgentRow).where(AgentRow.id == agent_id).values(**values)
+                )
+
+    async def set_live(self, agent_id: uuid.UUID, now: datetime) -> bool:
+        async with self.sessions.begin() as session:
+            done = await session.execute(
+                update(AgentRow)
+                .where(AgentRow.id == agent_id, AgentRow.live_at.is_(None))
+                .values(live_at=now)
+                .returning(AgentRow.id)
+            )
+            return done.scalar_one_or_none() is not None
+
 
 def to_agent(row: AgentRow) -> Agent:
     return Agent(
@@ -86,4 +109,9 @@ def to_agent(row: AgentRow) -> Agent:
         last_synced_at=row.last_synced_at,
         created_at=row.created_at,
         owner_id=row.owner_id,
+        color=row.color,
+        greeting=row.greeting,
+        position=row.position,
+        starter_questions=tuple(row.starter_questions),
+        live_at=row.live_at,
     )

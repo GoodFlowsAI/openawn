@@ -22,6 +22,7 @@ class Settings:
     answer_api_key: str = field(default="", repr=False)
     app_url: str = "http://localhost:3000"  # the web app, where owners land after sign-in
     api_url: str = "http://localhost:8000"  # this API as browsers reach it (sign-in links)
+    widget_url: str = "http://localhost:3000/widget.js"  # in the install line
     resend_api_key: str = field(default="", repr=False)
     email_from: str = "OpenAwn <onboarding@resend.dev>"
     google_client_id: str = ""
@@ -43,6 +44,8 @@ def get_settings() -> Settings:
         answer_api_key=os.environ.get("LLM_API_KEY", ""),
         app_url=(os.environ.get("APP_URL") or "http://localhost:3000").rstrip("/"),
         api_url=(os.environ.get("API_URL") or "http://localhost:8000").rstrip("/"),
+        widget_url=os.environ.get("WIDGET_URL")
+        or (os.environ.get("APP_URL") or "http://localhost:3000").rstrip("/") + "/widget.js",
         resend_api_key=os.environ.get("RESEND_API_KEY", ""),
         email_from=os.environ.get("EMAIL_FROM") or "OpenAwn <onboarding@resend.dev>",
         google_client_id=os.environ.get("GOOGLE_CLIENT_ID", ""),

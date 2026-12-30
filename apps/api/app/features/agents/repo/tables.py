@@ -7,6 +7,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import ForeignKey, func, text
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.model_base import Base
@@ -29,5 +30,11 @@ class AgentRow(Base):
     last_synced_at: Mapped[datetime | None]
     # Set when the owner signs in at install (migration 0003); None until then.
     owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Customize (migration 0005). NULL colour or greeting: the widget's defaults.
+    color: Mapped[str | None]
+    greeting: Mapped[str | None]
+    position: Mapped[str] = mapped_column(server_default="right")
+    starter_questions: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'"))
+    live_at: Mapped[datetime | None]  # first seen on the agent's own site
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
