@@ -12,6 +12,7 @@ from app.features.accounts.app import routes as accounts
 from app.features.agents.app import routes as agents
 from app.features.chat.app import routes as chat
 from app.features.crawl.app import routes as crawl
+from app.features.leads.app import routes as leads
 from app.worker.app import routes as jobs
 
 app = FastAPI(title="OpenAwn API")
@@ -25,6 +26,7 @@ app.include_router(accounts.router)
 app.include_router(agents.router)
 app.include_router(chat.router)
 app.include_router(crawl.router)
+app.include_router(leads.router)
 app.include_router(jobs.router)
 
 

@@ -13,6 +13,8 @@ SendEmail = Callable[[str, str, str], Awaitable[None]]
 
 
 class AccountRepo(Protocol):
+    async def get_user(self, user_id: uuid.UUID) -> User | None: ...
+
     async def user_by_email(self, email: str, name: str | None) -> User:
         """The user with this email, added if new; a name fills in an empty one."""
 
