@@ -30,3 +30,9 @@ class AgentRepo(Protocol):
 
     async def finish_sync(self, agent_id: uuid.UUID, status: str) -> None:
         """Set ready or failed at the end of an import; ready also records last_synced_at."""
+
+    async def claim(self, agent_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+        """Make the user the owner unless someone else is; False if someone else is."""
+
+    async def owned_by(self, user_id: uuid.UUID) -> list[Agent]:
+        """The user's agents, newest first."""

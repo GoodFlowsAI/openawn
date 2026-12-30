@@ -32,3 +32,5 @@ class AgentResponse(BaseModel):
     last_synced_at: datetime | None
     created_at: datetime
     pages: PageCounts
+    claimed: bool  # saved to an owner's account
+    yours: bool  # saved to the signed-in owner's account

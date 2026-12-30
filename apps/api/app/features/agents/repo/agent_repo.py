@@ -5,7 +5,7 @@ Each method is one short transaction.
 
 import uuid
 
-from sqlalchemy import func, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.features.agents.domain.agent import READY, Agent
@@ -52,6 +52,28 @@ class SqlAgentRepo:
         async with self.sessions.begin() as session:
             await session.execute(update(AgentRow).where(AgentRow.id == agent_id).values(**values))
 
+    async def claim(self, agent_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+        async with self.sessions.begin() as session:
+            claimed = await session.execute(
+                update(AgentRow)
+                .where(
+                    AgentRow.id == agent_id,
+                    or_(AgentRow.owner_id.is_(None), AgentRow.owner_id == user_id),
+                )
+                .values(owner_id=user_id)
+                .returning(AgentRow.id)
+            )
+            return claimed.scalar_one_or_none() is not None
+
+    async def owned_by(self, user_id: uuid.UUID) -> list[Agent]:
+        async with self.sessions() as session:
+            rows = await session.execute(
+                select(AgentRow)
+                .where(AgentRow.owner_id == user_id)
+                .order_by(AgentRow.created_at.desc())
+            )
+            return [to_agent(row) for row in rows.scalars()]
+
 
 def to_agent(row: AgentRow) -> Agent:
     return Agent(
@@ -63,4 +85,5 @@ def to_agent(row: AgentRow) -> Agent:
         embedding_model=row.embedding_model,
         last_synced_at=row.last_synced_at,
         created_at=row.created_at,
+        owner_id=row.owner_id,
     )

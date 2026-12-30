@@ -34,7 +34,11 @@ def engine() -> Iterator[Engine]:
 @pytest.fixture
 def db(engine: Engine) -> Iterator[Session]:
     with engine.connect() as connection:
-        connection.execute(text("TRUNCATE agents, pages, chunks, jobs RESTART IDENTITY CASCADE"))
+        connection.execute(
+            text(
+                "TRUNCATE agents, pages, chunks, jobs, users, login_links RESTART IDENTITY CASCADE"
+            )
+        )
         connection.commit()
     with Session(engine) as session:
         yield session

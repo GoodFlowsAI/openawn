@@ -20,6 +20,12 @@ x-api-image: &api-image
     EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
     LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
     LLM_API_KEY: ${LLM_API_KEY:-}
+    APP_URL: ${APP_URL:-http://localhost:3000}
+    API_URL: ${API_URL:-http://localhost:8000}
+    RESEND_API_KEY: ${RESEND_API_KEY:-}
+    EMAIL_FROM: ${EMAIL_FROM:-}
+    GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
 
 services:
   db:

@@ -6,7 +6,7 @@ The table itself is created by migrations/versions/0001_content_tables.py.
 import uuid
 from datetime import datetime
 
-from sqlalchemy import func, text
+from sqlalchemy import ForeignKey, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.model_base import Base
@@ -27,5 +27,7 @@ class AgentRow(Base):
     # Vectors from two models can't be compared, so a new model means re-embedding.
     embedding_model: Mapped[str]
     last_synced_at: Mapped[datetime | None]
+    # Set when the owner signs in at install (migration 0003); None until then.
+    owner_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())

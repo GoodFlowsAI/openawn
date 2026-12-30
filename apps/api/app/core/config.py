@@ -20,6 +20,17 @@ class Settings:
     embedding_api_key: str = field(default="", repr=False)
     answer_model: str = DEFAULT_ANSWER_MODEL  # for example "claude-haiku-5-5", or "fake"
     answer_api_key: str = field(default="", repr=False)
+    app_url: str = "http://localhost:3000"  # the web app, where owners land after sign-in
+    api_url: str = "http://localhost:8000"  # this API as browsers reach it (sign-in links)
+    resend_api_key: str = field(default="", repr=False)
+    email_from: str = "OpenAwn <onboarding@resend.dev>"
+    google_client_id: str = ""
+    google_client_secret: str = field(default="", repr=False)
+
+    @property
+    def secure_cookies(self) -> bool:
+        """Cookies marked Secure whenever the web app is served over HTTPS."""
+        return self.app_url.startswith("https://")
 
 
 def get_settings() -> Settings:
@@ -30,6 +41,12 @@ def get_settings() -> Settings:
         embedding_api_key=os.environ.get("EMBEDDING_API_KEY", ""),
         answer_model=os.environ.get("LLM_MODEL") or DEFAULT_ANSWER_MODEL,
         answer_api_key=os.environ.get("LLM_API_KEY", ""),
+        app_url=(os.environ.get("APP_URL") or "http://localhost:3000").rstrip("/"),
+        api_url=(os.environ.get("API_URL") or "http://localhost:8000").rstrip("/"),
+        resend_api_key=os.environ.get("RESEND_API_KEY", ""),
+        email_from=os.environ.get("EMAIL_FROM") or "OpenAwn <onboarding@resend.dev>",
+        google_client_id=os.environ.get("GOOGLE_CLIENT_ID", ""),
+        google_client_secret=os.environ.get("GOOGLE_CLIENT_SECRET", ""),
     )
 
 

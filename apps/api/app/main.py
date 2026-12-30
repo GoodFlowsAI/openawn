@@ -8,6 +8,7 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.features.accounts.app import routes as accounts
 from app.features.agents.app import routes as agents
 from app.features.chat.app import routes as chat
 from app.features.crawl.app import routes as crawl
@@ -20,6 +21,7 @@ app = FastAPI(title="OpenAwn API")
 app.add_middleware(
     CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"]
 )
+app.include_router(accounts.router)
 app.include_router(agents.router)
 app.include_router(chat.router)
 app.include_router(crawl.router)
