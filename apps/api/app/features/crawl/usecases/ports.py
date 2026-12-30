@@ -11,9 +11,13 @@ from typing import Any, Protocol
 from app.features.crawl.domain.agent_site import AgentSite
 from app.features.crawl.domain.page import PageToSave
 from app.features.crawl.domain.page_list import PageCounts, PageSummary
+from app.rag.embeddings.embedder import Embedder
+from app.rag.retrieval.passage import Passage
 
 # Saves the import's progress on its job, for the progress screen.
 ReportProgress = Callable[[dict[str, Any]], Awaitable[None]]
+# Model name (agents.embedding_model) -> embedder. The app reads the key from the settings.
+MakeEmbedder = Callable[[str], Embedder]
 
 
 class Agents(Protocol):
@@ -51,3 +55,15 @@ class PageRepo(Protocol):
         """In import order: home page first."""
 
     async def count_pages(self, agent_id: uuid.UUID) -> PageCounts: ...
+
+
+class ChunkSearch(Protocol):
+    """Search one agent's chunks. Never returns another agent's chunks."""
+
+    async def by_vector(
+        self, agent_id: uuid.UUID, vector: list[float], limit: int
+    ) -> list[Passage]:
+        """Closest chunks first (cosine distance)."""
+
+    async def by_text(self, agent_id: uuid.UUID, question: str, limit: int) -> list[Passage]:
+        """Full-text matches, best first. Empty when the question has no words."""
