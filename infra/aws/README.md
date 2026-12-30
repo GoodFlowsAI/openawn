@@ -39,13 +39,18 @@ Everything is in Mumbai (`ap-south-1`). Names matter: the scripts use them.
    offered, `db.t4g.micro`, 20 GB gp3, storage autoscaling off, single-AZ.
    - Master username `openawn`, credentials **Managed in AWS Secrets Manager** (nobody sees the password).
    - Public access **No**, security group `openawn-db` only.
-   - Additional configuration: initial database name `openawn`, backups kept 7 days,
-     backup window 21:00 UTC (02:30 IST), deletion protection on.
+   - Additional configuration: initial database name `openawn`, backups kept 1 day (the most
+     the AWS free plan allows; raise it to 7 after upgrading), deletion protection on.
 3. **Parameter Store** (Systems Manager → Parameter Store), all type String unless noted:
    - `/openawn/db/host`: the RDS endpoint (RDS → the database → Endpoint).
    - `/openawn/db/secret-arn`: the RDS secret's ARN (RDS → the database → Configuration → Master credentials ARN).
    - `/openawn/env/EMBEDDING_MODEL`: for example `voyage-4/1024`.
    - `/openawn/env/EMBEDDING_API_KEY`: **SecureString**. Type the key in yourself.
+   - `/openawn/env/APP_URL`: `https://openawn.goodflows.ai` (the web app, on Cloudflare).
+   - `/openawn/env/API_URL`: `https://openawn.goodflows.ai/api`. Browsers reach the API through
+     the web app, so the sign-in cookie belongs to the web app's address.
+   - `/openawn/env/LLM_API_KEY`, `/openawn/env/RESEND_API_KEY`: **SecureString**, typed in yourself;
+     `/openawn/env/EMAIL_FROM`: the sender address for sign-in links and lead emails.
    - Any later setting: `/openawn/env/<NAME>`. The name after `env/` becomes the variable name.
 4. **Server role** (IAM → Roles → Create role → AWS service, EC2): name `openawn-server`.
    Attach `AmazonSSMManagedInstanceCore` (browser shell without SSH), then add this inline policy
